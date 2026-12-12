@@ -177,7 +177,7 @@
 **Verify:**
 - API tests verify plan creation, invalid limit rejection (`400`), duplicate `(product, slug)` rejection (`409`), and audit entries.
 **Stop and ask if:** An active shop references a deactivated plan (existing shops keep their `plan_id` until changed).
-- [ ] Done
+- [x] Done (`P4-T12`: built `src/modules/plans/` (`schema.ts` strict per-product limits, `repo.ts`, `service.ts`, `routes.ts` `GET/POST/PATCH /api/plans`), wired audit rows; `plans.test.ts` + full suite `21/21` pass, `build`, `typecheck`, `lint` green)
 
 ### P4-T13 — Build Panel Shops API + Onboarding Validation, Logo Upload & CNIC Reveal
 **Repo/folder:** `d:\projects\RenderForge\apps\api`   **Depends on:** P3-T09, P4-T12   **Size:** L

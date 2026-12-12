@@ -46,7 +46,7 @@ flowchart LR
 | Phase 1 — KAP UI release | T01 – T05 (5) | `[x] Already live on Hostinger` | 2026-12-12 | Live `dba1352` / Core 2.0 HTML verified |
 | Phase 2 — KAP Release A (+A2) | T01 – T12 (12) | `[~] In progress` | — | `P2-T01`..`T10` done (`14/14` Vitest pass); `P2-T11` local `kap_copy` `INDEX_DIFF_COUNT=0` & deploy guide ready for Hostinger deploy |
 | Phase 3 — Panel foundation | T01 – T11 (11) | `[x] Complete` | 2026-12-12 | All 11 tasks done; `build`, `typecheck`, `lint`, and `7` Vitest suites (`20/20` tests) green on `renderforge_test` |
-| Phase 4 — KAP Release B & Billing | T01 – T21 (21) | `[ ] Not started` | — | |
+| Phase 4 — KAP Release B & Billing | T01 – T21 (21) | `[~] In progress` | — | `P4-T12` Plans API verified (`21/21` API tests pass); building `P4-T13` Shops + Uploads API |
 | Phase 5 — PrintQ (local, non-blocking) | T01 – T12 (12) | `[ ] Not started` | — | Hosting deferred |
 | Phase 6 — Site & brand | T01 – T07 (7) | `[x] Complete` | 2026-12-12 | All 7 tasks done; 22 static/SSG pages + `/api/contact` + `sitemap.xml`/`robots.txt` verified (`23/23` total Vitest tests pass) |
 | Phase 7 — Hostinger + Neon go-live | T01 – T12 (12) | `[ ] Not started` | — | |

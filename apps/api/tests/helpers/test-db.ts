@@ -1,6 +1,11 @@
 import crypto from 'node:crypto';
-import { createDbClient, type RenderForgeDb } from '@renderforge/db';
+import { adminSessions, adminUsers, createDbClient, type RenderForgeDb } from '@renderforge/db';
+import type { AppInstance } from '../../src/app.js';
 import type { AppEnv } from '../../src/env.js';
+import { encryptSecret } from '../../src/lib/crypto.js';
+import { hashPassword } from '../../src/modules/auth/passwords.js';
+import { generateSessionToken, hashSessionToken } from '../../src/modules/auth/session.js';
+import { generateTotpSecret } from '../../src/modules/auth/totp.js';
 
 export const TEST_APP_DB_URL =
   process.env.TEST_DATABASE_URL ||
@@ -45,4 +50,37 @@ export function createTestAppDb(): { db: RenderForgeDb; close: () => Promise<voi
       await sql.end();
     },
   };
+}
+
+export async function seedVerifiedSession(
+  app: AppInstance,
+  opts: { email?: string; totpAgeMs?: number } = {}
+): Promise<{ adminId: string; email: string; cookie: string; totpSecret: string }> {
+  const email = opts.email ?? `admin-${crypto.randomBytes(4).toString('hex')}@renderforge.pk`;
+  const totpSecret = generateTotpSecret();
+  const [admin] = await app.db
+    .insert(adminUsers)
+    .values({
+      email,
+      passwordHash: await hashPassword('Super-Strong-Admin-Password-2026!'),
+      totpSecretEnc: encryptSecret(totpSecret, app.env.RF_ENC_KEY),
+      isActive: true,
+    })
+    .returning({ id: adminUsers.id });
+
+  const now = new Date();
+  const totpVerifiedAt = new Date(now.getTime() - (opts.totpAgeMs ?? 0));
+  const token = generateSessionToken();
+
+  await app.db.insert(adminSessions).values({
+    tokenHash: hashSessionToken(token),
+    adminId: admin!.id,
+    totpVerifiedAt,
+    lastSeenAt: now,
+    expiresAt: new Date(now.getTime() + 60 * 60_000),
+    ip: '127.0.0.1',
+    userAgent: 'vitest',
+  });
+
+  return { adminId: admin!.id, email, cookie: token, totpSecret };
 }

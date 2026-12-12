@@ -12,6 +12,7 @@ import { createProductRegistry, type ProductRegistry } from './products/index.js
 import { registerAuditRoutes } from './modules/audit/routes.js';
 import { registerAuthRoutes } from './modules/auth/routes.js';
 import { LoginSlowdownTracker } from './modules/auth/slowdown.js';
+import { registerPlanRoutes } from './modules/plans/routes.js';
 
 export interface BuildAppOptions {
   env?: AppEnv;
@@ -81,6 +82,7 @@ export async function buildApp(opts: BuildAppOptions = {}) {
   app.get('/api/health', async () => ({ ok: true }));
   registerAuthRoutes(app, { slowdown });
   registerAuditRoutes(app);
+  registerPlanRoutes(app);
 
   await registerStaticUi(baseApp, opts.panelDistDir);
 
