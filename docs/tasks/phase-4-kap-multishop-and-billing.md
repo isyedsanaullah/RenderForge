@@ -224,7 +224,7 @@
 **Verify:**
 - Tests verify `404` when `CRON_SECRET` unset, `401` on wrong secret, `is_protected: true` skipped, and eligible shops suspended with `actor = 'system'`.
 **Stop and ask if:** Any reverse proxy strips custom `X-Cron-Secret` header (Hostinger hPanel `curl` sends custom headers directly).
-- [ ] Done
+- [x] Done (`P4-T15`: implemented `src/modules/cron/routes.ts` (`POST /api/cron/auto-suspend` returning `404` when unconfigured, timing-safe `X-Cron-Secret` check, skipping `isProtected`, logging `actor='system'` + calling `pushDesiredState`); `cron.test.ts` + full suite `26/26` pass, monorepo `build`, `typecheck`, `lint` green)
 
 ### P4-T16 — Implement apps/api/src/products/kap.ts adapter
 **Repo/folder:** `d:\projects\RenderForge\apps\api`   **Depends on:** P3-T09, P4-T05   **Size:** M
