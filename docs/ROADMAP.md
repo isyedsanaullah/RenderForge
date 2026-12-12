@@ -48,7 +48,7 @@ flowchart LR
 | Phase 3 — Panel foundation | T01 – T11 (11) | `[x] Complete` | 2026-12-12 | All 11 tasks done; `build`, `typecheck`, `lint`, and `7` Vitest suites (`20/20` tests) green on `renderforge_test` |
 | Phase 4 — KAP Release B & Billing | T01 – T21 (21) | `[ ] Not started` | — | |
 | Phase 5 — PrintQ (local, non-blocking) | T01 – T12 (12) | `[ ] Not started` | — | Hosting deferred |
-| Phase 6 — Site & brand | T01 – T07 (7) | `[~] In progress` | — | `P6-T01` vector SVGs verified; running `P6-T02` icon export |
+| Phase 6 — Site & brand | T01 – T07 (7) | `[~] In progress` | — | `P6-T01` vector SVGs & `P6-T02` favicon/PWA icons exported; scaffolding `P6-T03` Next.js 16 `apps/site` |
 | Phase 7 — Hostinger + Neon go-live | T01 – T12 (12) | `[ ] Not started` | — | |
 
 **Total Tasks:** 90 tasks across 8 phases (78 blocking go-live + 12 non-blocking local PrintQ tasks).
