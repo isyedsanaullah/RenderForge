@@ -73,7 +73,7 @@
 **Verify:**
 - `cd d:\projects\RenderForge\apps\site; npm run build` → pre-renders `/`, `/projects`, `/projects/[slug]`, `/products/[slug]`, `/contact` with zero warnings; grep confirms zero mentions of `panel.renderforge` or `/admin`.
 **Stop and ask if:** Any static route fails `generateStaticParams` during `next build`.
-- [ ] Done
+- [x] Done (`P6-T04`: built `<RfLogo />`, `<Navbar />` (zero admin/panel links), `<Footer />`, `<ContactForm />`, `<ProjectsFilterGrid />`, Home `/`, `/products`, `/products/[slug]`, `/projects`, `/projects/[slug]`, `/contact`, and switched to offline-safe `@fontsource-variable` fonts; `next build` generated all 19 static/SSG pages cleanly, `typecheck` & `lint` pass, 0 `panel.renderforge`/`/admin` hits)
 
 ### P6-T05 — Implement POST /api/contact with Zod, honeypot, rate limit, and Nodemailer
 **Repo/folder:** `d:\projects\RenderForge\apps\site`   **Depends on:** P6-T03   **Size:** M

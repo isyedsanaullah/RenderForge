@@ -17,7 +17,7 @@ html {
 body {
   background-color: var(--rf-obsidian);
   color: var(--rf-light);
-  font-family: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  font-family: 'Inter Variable', ui-sans-serif, system-ui, sans-serif;
 }
 
 h1,
@@ -25,11 +25,11 @@ h2,
 h3,
 h4,
 .font-display {
-  font-family: var(--font-space-grotesk), ui-sans-serif, system-ui, sans-serif;
+  font-family: 'Space Grotesk Variable', ui-sans-serif, system-ui, sans-serif;
 }
 
 code,
 pre,
 .font-mono {
-  font-family: var(--font-jetbrains-mono), ui-monospace, monospace;
+  font-family: 'JetBrains Mono Variable', ui-monospace, monospace;
 }
