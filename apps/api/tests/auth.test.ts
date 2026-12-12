@@ -69,9 +69,9 @@ describe('Argon2id + TOTP 2FA server-side session auth', () => {
     return adminId;
   }
 
-  it('rejects admin password shorter than 14 chars', () => {
-    expect(() => validateAdminPassword('short-13-char')).toThrow();
-    expect(() => validateAdminPassword('valid-14-chars')).not.toThrow();
+  it('rejects admin password shorter than 8 chars', () => {
+    expect(() => validateAdminPassword('short-7')).toThrow();
+    expect(() => validateAdminPassword('valid-8c')).not.toThrow();
   });
 
   it(

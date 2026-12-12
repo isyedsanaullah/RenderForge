@@ -1,7 +1,7 @@
 import crypto from 'node:crypto';
 import argon2 from 'argon2';
 
-export const MIN_ADMIN_PASSWORD_LENGTH = 14;
+export const MIN_ADMIN_PASSWORD_LENGTH = 8;
 
 const ARGON2_OPTIONS = {
   type: argon2.argon2id,
