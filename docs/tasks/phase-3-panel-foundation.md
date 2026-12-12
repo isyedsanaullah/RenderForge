@@ -34,7 +34,7 @@
 **Verify:**
 - `psql -U postgres -h 127.0.0.1 -p 5432 -c "\l" -c "\du"` → `renderforge_control`, `renderforge_test`, `rf_migrator`, and `rf_app` exist.
 **Stop and ask if:** Local `postgres` superuser password is unknown or PostgreSQL 18 service is stopped.
-- [ ] Done
+- [x] Done (`P3-T02`: applied `infra/postgres/init-dev.sql` to native PostgreSQL 18.4 on `127.0.0.1:5432`; created `renderforge_control` & `renderforge_test` owned by `rf_migrator` plus `rf_app` non-superuser role, verified all 4 role+DB connections)
 
 ### P3-T03 — Create packages/db Drizzle schema, migrations, and audit_logs role grants
 **Repo/folder:** `d:\projects\RenderForge\packages\db`   **Depends on:** P3-T02   **Size:** M

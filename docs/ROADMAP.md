@@ -45,7 +45,7 @@ flowchart LR
 | Phase 0 — Safety net | T01 – T09 + T03b (10) | `[x] Complete` | 2026-12-12 | All 4 repos in Git; `kap_copy` verified 100%; T09 skipped per user |
 | Phase 1 — KAP UI release | T01 – T05 (5) | `[x] Already live on Hostinger` | 2026-12-12 | Live `dba1352` / Core 2.0 HTML verified |
 | Phase 2 — KAP Release A (+A2) | T01 – T12 (12) | `[~] In progress` | — | `P2-T01`..`T10` done (`14/14` Vitest pass); `P2-T11` local `kap_copy` `INDEX_DIFF_COUNT=0` & deploy guide ready for Hostinger deploy |
-| Phase 3 — Panel foundation | T01 – T11 (11) | `[~] In progress` | — | `P3-T01` monorepo scaffolded (`npm run lint` passing, 4 JPEGs in `assets/logo-src/`); `P3-T02` Postgres init SQL ready |
+| Phase 3 — Panel foundation | T01 – T11 (11) | `[~] In progress` | — | `P3-T01`–`P3-T02` done (`renderforge_control` + `renderforge_test` live on PostgreSQL 18.4); starting `P3-T03` `@renderforge/db` |
 | Phase 4 — KAP Release B & Billing | T01 – T21 (21) | `[ ] Not started` | — | |
 | Phase 5 — PrintQ (local, non-blocking) | T01 – T12 (12) | `[ ] Not started` | — | Hosting deferred |
 | Phase 6 — Site & brand | T01 – T07 (7) | `[ ] Not started` | — | Parallel after P3-T01 |
