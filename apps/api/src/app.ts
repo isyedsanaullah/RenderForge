@@ -1,0 +1,83 @@
+import crypto from 'node:crypto';
+import Fastify from 'fastify';
+import { serializerCompiler, validatorCompiler, type ZodTypeProvider } from 'fastify-type-provider-zod';
+import { createDbClient, type RenderForgeDb } from '@renderforge/db';
+import { loadEnv, type AppEnv } from './env.js';
+import { registerErrorHandler } from './plugins/error-handler.js';
+import { registerSecurityPlugins } from './plugins/security.js';
+import { registerStaticUi } from './plugins/static-ui.js';
+
+export interface BuildAppOptions {
+  env?: AppEnv;
+  db?: RenderForgeDb;
+  panelDistDir?: string;
+}
+
+export async function buildApp(opts: BuildAppOptions = {}) {
+  const env = opts.env ?? loadEnv();
+
+  const baseApp = Fastify({
+    trustProxy: env.TRUST_PROXY,
+    bodyLimit: 65536,
+    genReqId: () => crypto.randomUUID(),
+    logger:
+      env.NODE_ENV === 'test'
+        ? false
+        : {
+            level: env.LOG_LEVEL,
+            redact: {
+              paths: [
+                'req.headers.cookie',
+                'req.headers.authorization',
+                '*.mongoUri',
+                '*.password',
+                '*.code',
+                '*.cnic',
+                '*.ownerCnic',
+                '*.owner_cnic_enc',
+                '*.totpSecret',
+              ],
+              censor: '[REDACTED]',
+            },
+          },
+  });
+
+  baseApp.setValidatorCompiler(validatorCompiler);
+  baseApp.setSerializerCompiler(serializerCompiler);
+
+  let ownedSql: ReturnType<typeof createDbClient>['sql'] | undefined;
+  let db = opts.db;
+  if (!db) {
+    const client = createDbClient(env.DATABASE_URL);
+    db = client.db;
+    ownedSql = client.sql;
+  }
+
+  baseApp.decorate('env', env);
+  baseApp.decorate('db', db);
+
+  baseApp.addHook('onClose', async () => {
+    if (ownedSql) {
+      await ownedSql.end();
+    }
+  });
+
+  registerErrorHandler(baseApp);
+  await registerSecurityPlugins(baseApp);
+
+  const app = baseApp.withTypeProvider<ZodTypeProvider>();
+  app.get('/api/health', async () => ({ ok: true }));
+
+  await registerStaticUi(baseApp, opts.panelDistDir);
+
+  return app;
+}
+
+export type AppInstance = Awaited<ReturnType<typeof buildApp>>;
+
+declare module 'fastify' {
+  interface FastifyInstance {
+    env: AppEnv;
+    db: RenderForgeDb;
+  }
+}

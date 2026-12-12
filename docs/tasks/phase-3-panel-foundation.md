@@ -61,7 +61,7 @@
 **Verify:**
 - Start API with missing `RF_ENC_KEY` → exits non-zero immediately; start with valid `.env` (without `PRODUCT_PRINTQ_URL`) and call `GET /api/health` → `200 { ok: true }`.
 **Stop and ask if:** `@fastify/static` wildcard fallback intercepts `/api/*` 404s (must explicitly return JSON `404` for `/api/*` paths!).
-- [ ] Done
+- [x] Done (`P3-T04`: scaffolded `@renderforge/api` Fastify 5 with strict Zod `env.ts` (`RF_ENC_KEY` 32-byte check, optional `PRODUCT_PRINTQ_*`), `helmet`/`cookie`/`rate-limit`/`multipart` (`1 MB`), `@fastify/static` with explicit `/api/*` JSON `404`, Pino redaction incl. CNICs; `health.test.ts` `2/2` pass, `build`, `typecheck`, `lint` green; untracked local `.env` verified ignored)
 
 ### P3-T05 — Implement lib/crypto.ts, lib/sign.ts, and docs/signing-spec.md
 **Repo/folder:** `d:\projects\RenderForge`   **Depends on:** P3-T04   **Size:** M
