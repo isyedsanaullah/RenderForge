@@ -8,6 +8,7 @@ import { registerOriginCheck } from './plugins/origin-check.js';
 import { registerSecurityPlugins } from './plugins/security.js';
 import { registerSessionPlugin } from './plugins/session.js';
 import { registerStaticUi } from './plugins/static-ui.js';
+import { createProductRegistry, type ProductRegistry } from './products/index.js';
 import { registerAuditRoutes } from './modules/audit/routes.js';
 import { registerAuthRoutes } from './modules/auth/routes.js';
 import { LoginSlowdownTracker } from './modules/auth/slowdown.js';
@@ -17,6 +18,7 @@ export interface BuildAppOptions {
   db?: RenderForgeDb;
   panelDistDir?: string;
   slowdownBaseMs?: number;
+  products?: ProductRegistry;
 }
 
 export async function buildApp(opts: BuildAppOptions = {}) {
@@ -61,6 +63,7 @@ export async function buildApp(opts: BuildAppOptions = {}) {
 
   baseApp.decorate('env', env);
   baseApp.decorate('db', db);
+  baseApp.decorate('products', opts.products ?? createProductRegistry(env));
 
   baseApp.addHook('onClose', async () => {
     if (ownedSql) {
@@ -90,5 +93,6 @@ declare module 'fastify' {
   interface FastifyInstance {
     env: AppEnv;
     db: RenderForgeDb;
+    products: ProductRegistry;
   }
 }

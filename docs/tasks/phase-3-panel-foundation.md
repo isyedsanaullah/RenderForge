@@ -130,7 +130,7 @@
 **Verify:**
 - Unit tests verify `http.ts` sends all 4 signed headers, converts timeouts/non-2xx responses into `ProductError`, and `products/index.ts` handles missing `PRODUCT_PRINTQ_URL` cleanly.
 **Stop and ask if:** Node 24 `fetch` + `AbortSignal.timeout` behaves unexpectedly under Vitest fake timers.
-- [ ] Done
+- [x] Done (`P3-T09`: implemented `src/products/` (`types.ts`, `http.ts` signed `fetch` + 8s timeout + `ProductError`, `kap.ts`, `printq.ts`, `fake.ts`, `index.ts` conditional PrintQ registry) and decorated `app.products`; `products.test.ts` + full suite `19/19` pass, `build`, `typecheck`, `lint` green)
 
 ### P3-T10 — Build apps/panel React 19 + Vite UI shell (served by apps/api in prod)
 **Repo/folder:** `d:\projects\RenderForge\apps\panel`   **Depends on:** P3-T04, P3-T06   **Size:** M
