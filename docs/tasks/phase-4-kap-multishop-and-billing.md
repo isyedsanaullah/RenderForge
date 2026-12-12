@@ -276,7 +276,7 @@
 **Verify:**
 - `npm run build` passes; Dashboard renders real counts + `"Not connected"` PrintQ state, and Audit Log loads paginated rows cleanly.
 **Stop and ask if:** Any chart library causes React 19 peer dependency build warnings.
-- [ ] Done
+- [x] Done (`P4-T19`: built `DashboardPage` (`/` KPI cards, PrintQ `Not connected` pill, expiring/overdue WhatsApp lists, sync errors), `PrintQAgentsPage` (`/printq-agents` clean unconfigured state + connected table), upgraded `AuditPage` (action/actor/date filters, expandable JSON details, cursor pagination), and removed `PlaceholderPages.tsx`; full monorepo `build`, `typecheck`, `lint`, and `26/26` API tests green)
 
 ### P4-T20 — Run Phase 4 local end-to-end gate and write test report
 **Repo/folder:** `d:\projects\RenderForge`, `d:\projects\KAP-Software`   **Depends on:** P4-T08, P4-T09, P4-T15, P4-T16, P4-T18, P4-T19   **Size:** M
