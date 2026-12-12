@@ -5,14 +5,12 @@ import { ReauthModal } from './components/ReauthModal';
 import { ShellLayout } from './components/ShellLayout';
 import { apiFetch, registerApiHandlers } from './lib/api';
 import { AuditPage } from './pages/AuditPage';
+import { BillingPage } from './pages/BillingPage';
 import { LoginPage } from './pages/LoginPage';
 import { NewShopPage } from './pages/NewShopPage';
-import {
-  BillingPage,
-  DashboardPage,
-  PlansPage,
-  PrintQAgentsPage,
-} from './pages/PlaceholderPages';
+import { DashboardPage, PrintQAgentsPage } from './pages/PlaceholderPages';
+import { PlansPage } from './pages/PlansPage';
+import { ReceiptPage } from './pages/ReceiptPage';
 import { ShopDetailPage } from './pages/ShopDetailPage';
 import { ShopsPage } from './pages/ShopsPage';
 import { TwoFactorPage } from './pages/TwoFactorPage';
@@ -45,6 +43,28 @@ function ProtectedShell() {
   return <ShellLayout adminEmail={meQuery.data.admin.email} />;
 }
 
+function ProtectedStandaloneReceipt() {
+  const meQuery = useQuery({
+    queryKey: ['auth', 'me'],
+    queryFn: () => apiFetch<MeResponse>('/api/auth/me'),
+    retry: false,
+  });
+
+  if (meQuery.isLoading) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-[#050507] text-sm text-zinc-400">
+        Checking session...
+      </div>
+    );
+  }
+
+  if (meQuery.isError || !meQuery.data) {
+    return <Navigate to="/login" replace />;
+  }
+
+  return <ReceiptPage />;
+}
+
 function RouterWithInterceptor() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -73,6 +93,7 @@ function RouterWithInterceptor() {
       <Routes>
         <Route path="/login" element={<LoginPage />} />
         <Route path="/2fa" element={<TwoFactorPage />} />
+        <Route path="/receipts/:id" element={<ProtectedStandaloneReceipt />} />
         <Route element={<ProtectedShell />}>
           <Route index element={<DashboardPage />} />
           <Route path="shops" element={<ShopsPage />} />

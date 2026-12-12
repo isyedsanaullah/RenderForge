@@ -34,24 +34,6 @@ export function DashboardPage() {
   );
 }
 
-export function BillingPage() {
-  return (
-    <SectionCard
-      title="Billing & Invoices"
-      description="PKR payment recording, voiding, and automatic paid_until recalculation ship in Phase 4."
-    />
-  );
-}
-
-export function PlansPage() {
-  return (
-    <SectionCard
-      title="Plans"
-      description="Per-product subscription plans and quota limits ship in Phase 4."
-    />
-  );
-}
-
 export function PrintQAgentsPage() {
   return (
     <SectionCard

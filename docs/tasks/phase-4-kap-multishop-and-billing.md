@@ -265,7 +265,7 @@
 **Verify:**
 - `npm run build` passes; recording Rs 5,000 saves `500000` paisa, updates `paid_until`, and `/receipts/:id` renders cleanly in Print Preview with shop logo/name/phone.
 **Stop and ask if:** A legacy synced shop has `logo_url = null` or `owner_phone = null` (render clean fallback text and disable WhatsApp button with tooltip).
-- [ ] Done
+- [x] Done (`P4-T18`: built `PlansPage` (`/plans` PKR Rupees <-> paisa + product limits + activate/deactivate), `BillingPage` (`/billing` record payment + duplicate-ref handling + void modal), `ReceiptPage` (`/receipts/:id` print-ready white invoice with RenderForge light SVG + shop logo/name/phone fallbacks), and WhatsApp overdue/expiry reminder links; `vite build`, `typecheck`, `lint` green)
 
 ### P4-T19 — Build Panel UI: Dashboard and Audit Log pages
 **Repo/folder:** `d:\projects\RenderForge\apps\panel`   **Depends on:** P4-T14, P3-T08   **Size:** M
