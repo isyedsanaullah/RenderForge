@@ -1,0 +1,238 @@
+import { z } from 'zod';
+import { adminRecoveryCodes, adminSessions, adminUsers, and, eq, isNull } from '@renderforge/db';
+import type { AppInstance } from '../../app.js';
+import { decryptSecret } from '../../lib/crypto.js';
+import { AppError } from '../../lib/errors.js';
+import { verifyPassword, verifyRecoveryCode } from './passwords.js';
+import {
+  clearSessionCookie,
+  createPendingSession,
+  promoteToVerifiedSession,
+  requireAdmin,
+  requirePendingSession,
+  revokeAllAdminSessions,
+  revokeSessionByHash,
+  setSessionCookie,
+} from './session.js';
+import { verifyTotpWithReplayCheck } from './totp.js';
+
+const loginBodySchema = z.object({
+  email: z.string().email(),
+  password: z.string().min(1),
+});
+
+const totpBodySchema = z
+  .object({
+    code: z.string().min(1).optional(),
+    recoveryCode: z.string().min(1).optional(),
+  })
+  .refine((v) => Boolean(v.code || v.recoveryCode), {
+    message: 'Either code or recoveryCode is required',
+  });
+
+const reauthBodySchema = z.object({
+  code: z.string().min(1),
+});
+
+export function registerAuthRoutes(app: AppInstance): void {
+  app.post(
+    '/api/auth/login',
+    {
+      schema: {
+        body: loginBodySchema,
+      },
+    },
+    async (req, reply) => {
+      const email = req.body.email.trim().toLowerCase();
+      const rows = await app.db
+        .select()
+        .from(adminUsers)
+        .where(eq(adminUsers.email, email))
+        .limit(1);
+
+      const user = rows[0];
+      if (!user || !user.isActive) {
+        throw new AppError(401, 'INVALID_CREDENTIALS', 'Invalid email or password');
+      }
+
+      const ok = await verifyPassword(user.passwordHash, req.body.password);
+      if (!ok) {
+        throw new AppError(401, 'INVALID_CREDENTIALS', 'Invalid email or password');
+      }
+
+      const pending = await createPendingSession(app.db, {
+        adminId: user.id,
+        ip: req.ip ?? null,
+        userAgent: req.headers['user-agent'] ?? null,
+      });
+
+      setSessionCookie(reply, app.env, pending.token, pending.expiresAt);
+      return reply.code(200).send({
+        ok: true,
+        totpRequired: true,
+        expiresAt: pending.expiresAt.toISOString(),
+      });
+    }
+  );
+
+  app.post(
+    '/api/auth/totp',
+    {
+      schema: {
+        body: totpBodySchema,
+      },
+    },
+    async (req, reply) => {
+      requirePendingSession(req);
+      const admin = req.admin!;
+      const pendingSession = req.adminSession!;
+
+      const users = await app.db
+        .select()
+        .from(adminUsers)
+        .where(eq(adminUsers.id, admin.id))
+        .limit(1);
+      const user = users[0];
+      if (!user || !user.isActive) {
+        throw new AppError(401, 'UNAUTHORIZED', 'Account unavailable');
+      }
+
+      const now = new Date();
+      let authenticated = false;
+
+      if (req.body.code) {
+        if (!user.totpSecretEnc) {
+          throw new AppError(400, 'TOTP_NOT_CONFIGURED', '2FA secret is not configured');
+        }
+        const secret = decryptSecret(user.totpSecretEnc, app.env.RF_ENC_KEY);
+        const totpResult = verifyTotpWithReplayCheck({
+          secret,
+          token: req.body.code,
+          lastStep: user.totpLastStep,
+          nowMs: now.getTime(),
+        });
+        if (totpResult.valid && totpResult.matchedStep !== undefined) {
+          await app.db
+            .update(adminUsers)
+            .set({ totpLastStep: totpResult.matchedStep })
+            .where(eq(adminUsers.id, user.id));
+          authenticated = true;
+        }
+      } else if (req.body.recoveryCode) {
+        const unusedCodes = await app.db
+          .select()
+          .from(adminRecoveryCodes)
+          .where(and(eq(adminRecoveryCodes.adminId, user.id), isNull(adminRecoveryCodes.usedAt)));
+
+        for (const rec of unusedCodes) {
+          if (await verifyRecoveryCode(rec.codeHash, req.body.recoveryCode)) {
+            await app.db
+              .update(adminRecoveryCodes)
+              .set({ usedAt: now })
+              .where(eq(adminRecoveryCodes.id, rec.id));
+            authenticated = true;
+            break;
+          }
+        }
+      }
+
+      if (!authenticated) {
+        throw new AppError(401, 'INVALID_TOTP', 'Invalid authentication code');
+      }
+
+      const promoted = await promoteToVerifiedSession(app.db, {
+        oldTokenHash: pendingSession.tokenHash,
+        adminId: user.id,
+        ip: req.ip ?? null,
+        userAgent: req.headers['user-agent'] ?? null,
+        now,
+      });
+
+      setSessionCookie(reply, app.env, promoted.token, promoted.expiresAt);
+      return reply.code(200).send({
+        ok: true,
+        admin: { id: user.id, email: user.email },
+        expiresAt: promoted.expiresAt.toISOString(),
+      });
+    }
+  );
+
+  app.post(
+    '/api/auth/reauth',
+    {
+      schema: {
+        body: reauthBodySchema,
+      },
+    },
+    async (req, reply) => {
+      requireAdmin(req);
+      const admin = req.admin!;
+      const session = req.adminSession!;
+
+      const users = await app.db
+        .select()
+        .from(adminUsers)
+        .where(eq(adminUsers.id, admin.id))
+        .limit(1);
+      const user = users[0];
+      if (!user || !user.totpSecretEnc) {
+        throw new AppError(400, 'TOTP_NOT_CONFIGURED', '2FA secret is not configured');
+      }
+
+      const now = new Date();
+      const secret = decryptSecret(user.totpSecretEnc, app.env.RF_ENC_KEY);
+      const totpResult = verifyTotpWithReplayCheck({
+        secret,
+        token: req.body.code,
+        lastStep: user.totpLastStep,
+        nowMs: now.getTime(),
+      });
+
+      if (!totpResult.valid || totpResult.matchedStep === undefined) {
+        throw new AppError(401, 'INVALID_TOTP', 'Invalid authentication code');
+      }
+
+      await app.db
+        .update(adminUsers)
+        .set({ totpLastStep: totpResult.matchedStep })
+        .where(eq(adminUsers.id, user.id));
+
+      await app.db
+        .update(adminSessions)
+        .set({ totpVerifiedAt: now, lastSeenAt: now })
+        .where(eq(adminSessions.tokenHash, session.tokenHash));
+
+      return reply.code(200).send({
+        ok: true,
+        totpVerifiedAt: now.toISOString(),
+      });
+    }
+  );
+
+  app.post('/api/auth/logout', async (req, reply) => {
+    if (req.adminSession) {
+      await revokeSessionByHash(app.db, req.adminSession.tokenHash);
+    }
+    clearSessionCookie(reply, app.env);
+    return reply.code(200).send({ ok: true });
+  });
+
+  app.post('/api/auth/logout-all', async (req, reply) => {
+    requireAdmin(req);
+    await revokeAllAdminSessions(app.db, req.admin!.id);
+    clearSessionCookie(reply, app.env);
+    return reply.code(200).send({ ok: true });
+  });
+
+  app.get('/api/auth/me', async (req, reply) => {
+    requireAdmin(req);
+    return reply.code(200).send({
+      admin: {
+        id: req.admin!.id,
+        email: req.admin!.email,
+      },
+      totpVerifiedAt: req.adminSession!.totpVerifiedAt!.toISOString(),
+      expiresAt: req.adminSession!.expiresAt.toISOString(),
+    });
+  });
+}

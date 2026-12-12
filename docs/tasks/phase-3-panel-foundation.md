@@ -93,7 +93,7 @@
 **Verify:**
 - Run `create-admin.ts`, log in + verify TOTP via tests, verify `reauth` updates `totp_verified_at`, and confirm `logout-all` revokes all active sessions.
 **Stop and ask if:** `__Host-` cookie prefix fails on plain HTTP `localhost` during automated tests (`SESSION_COOKIE_NAME` env override handles local HTTP cleanly while defaulting to `__Host-rf_session`).
-- [ ] Done
+- [x] Done (`P3-T06`: implemented `scripts/create-admin.ts` (`password >= 14` chars, Argon2id `19456/2/1`, `qrcode-terminal` QR, 10 hashed single-use recovery codes) and `modules/auth/*` + `plugins/session.ts` (`login`, `totp` token rotation & `totp_last_step` anti-replay, `reauth`, `logout`, `logout-all`, `me`, 30m idle / 12h max / 60s `last_seen_at` throttle); `auth.test.ts` & full suite `10/10` pass, CLI verified on `renderforge_test`, `build`, `typecheck`, `lint` green)
 
 ### P3-T07 — Add Origin check plugin (with cron exemption) and progressive login slowdown
 **Repo/folder:** `d:\projects\RenderForge\apps\api`   **Depends on:** P3-T06   **Size:** S

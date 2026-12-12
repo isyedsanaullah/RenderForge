@@ -5,7 +5,9 @@ import { createDbClient, type RenderForgeDb } from '@renderforge/db';
 import { loadEnv, type AppEnv } from './env.js';
 import { registerErrorHandler } from './plugins/error-handler.js';
 import { registerSecurityPlugins } from './plugins/security.js';
+import { registerSessionPlugin } from './plugins/session.js';
 import { registerStaticUi } from './plugins/static-ui.js';
+import { registerAuthRoutes } from './modules/auth/routes.js';
 
 export interface BuildAppOptions {
   env?: AppEnv;
@@ -64,9 +66,11 @@ export async function buildApp(opts: BuildAppOptions = {}) {
 
   registerErrorHandler(baseApp);
   await registerSecurityPlugins(baseApp);
+  registerSessionPlugin(baseApp);
 
   const app = baseApp.withTypeProvider<ZodTypeProvider>();
   app.get('/api/health', async () => ({ ok: true }));
+  registerAuthRoutes(app);
 
   await registerStaticUi(baseApp, opts.panelDistDir);
 
