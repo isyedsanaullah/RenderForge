@@ -1,0 +1,15 @@
+@import "tailwindcss";
+
+:root {
+  --rf-crimson: #cf0e21;
+  --rf-obsidian: #050507;
+  --rf-surface: #0e0e12;
+  --rf-elevated: #15151b;
+  --rf-border: #24242e;
+}
+
+body {
+  background-color: var(--rf-obsidian);
+  color: #f4f4f5;
+  font-family: Inter, ui-sans-serif, system-ui, -apple-system, sans-serif;
+}

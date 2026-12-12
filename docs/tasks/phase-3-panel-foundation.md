@@ -143,7 +143,7 @@
 **Verify:**
 - `cd d:\projects\RenderForge\apps\panel; npm run build` → builds cleanly into `apps/panel/dist`; serving `apps/panel/dist` through `apps/api` works same-origin at `http://localhost:4100/`.
 **Stop and ask if:** Tailwind v4 or React Router 7 APIs diverge from installed package versions.
-- [ ] Done
+- [x] Done (`P3-T10`: scaffolded `@renderforge/panel` (React 19 + Vite 8 + Tailwind v4 + React Router 7 + TanStack Query + React Hook Form + Zod), implemented `apiFetch` with `401` redirect & `403 TOTP_REQUIRED` Re-Auth modal auto-retry, `/login`, `/2fa`, live `/audit`, sidebar shell, and same-origin `/api` proxy; `npm run build`, `typecheck`, `lint` green with `apps/panel/dist/index.html` built)
 
 ### P3-T11 — Run Phase 3 gate tests against renderforge_test database
 **Repo/folder:** `d:\projects\RenderForge\apps\api`   **Depends on:** P3-T07, P3-T08, P3-T09, P3-T10   **Size:** M

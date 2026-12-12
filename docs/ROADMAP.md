@@ -45,7 +45,7 @@ flowchart LR
 | Phase 0 — Safety net | T01 – T09 + T03b (10) | `[x] Complete` | 2026-12-12 | All 4 repos in Git; `kap_copy` verified 100%; T09 skipped per user |
 | Phase 1 — KAP UI release | T01 – T05 (5) | `[x] Already live on Hostinger` | 2026-12-12 | Live `dba1352` / Core 2.0 HTML verified |
 | Phase 2 — KAP Release A (+A2) | T01 – T12 (12) | `[~] In progress` | — | `P2-T01`..`T10` done (`14/14` Vitest pass); `P2-T11` local `kap_copy` `INDEX_DIFF_COUNT=0` & deploy guide ready for Hostinger deploy |
-| Phase 3 — Panel foundation | T01 – T11 (11) | `[~] In progress` | — | `P3-T01`–`P3-T09` done (`19/19` API tests pass; product adapters & registry verified); building `P3-T10` `apps/panel` UI |
+| Phase 3 — Panel foundation | T01 – T11 (11) | `[~] In progress` | — | `P3-T01`–`P3-T10` done (`apps/panel/dist` built same-origin); running `P3-T11` Phase 3 security gate tests |
 | Phase 4 — KAP Release B & Billing | T01 – T21 (21) | `[ ] Not started` | — | |
 | Phase 5 — PrintQ (local, non-blocking) | T01 – T12 (12) | `[ ] Not started` | — | Hosting deferred |
 | Phase 6 — Site & brand | T01 – T07 (7) | `[ ] Not started` | — | Parallel after P3-T01 |
