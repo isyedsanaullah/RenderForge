@@ -2,8 +2,10 @@ import * as THREE from 'three';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { ACTIVE_STATIONS } from '../data/forge';
+import { createFoundryBackground } from './foundryBackground';
+import { createOpeningStationObject } from './openingStationObject';
 import { detectRenderProfile, type RenderProfile } from './quality';
-import { createStationObject, type StationObjectHandle } from './stationObjects';
+import { createStationObject, type StationObjectHandle } from './stations';
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -18,7 +20,6 @@ const STATION_Z_MAP: Record<string, number> = {
 export interface FoundryCallbacks {
   onStationChange?: (stationId: StationId) => void;
   onExplodedChange?: (stationId: StationId | null) => void;
-  onMapChange?: (open: boolean) => void;
   onProfile?: (profile: RenderProfile) => void;
 }
 
@@ -26,7 +27,6 @@ export interface FoundryController {
   flyToStation: (id: StationId) => void;
   stepStation: (delta: number) => void;
   setExploded: (exploded: boolean) => void;
-  setMapOpen: (open: boolean) => void;
   getProfile: () => RenderProfile;
   dispose: () => void;
 }
@@ -48,90 +48,6 @@ function getStationProgress(id: StationId): number {
   const idx = STATION_ORDER.indexOf(id);
   if (idx <= 0) return 0;
   return idx / Math.max(STATION_ORDER.length - 1, 1);
-}
-
-function createOpeningPlateTexture(): THREE.CanvasTexture {
-  const canvas = document.createElement('canvas');
-  canvas.width = 1024;
-  canvas.height = 420;
-  const ctx = canvas.getContext('2d');
-  if (ctx) {
-    ctx.fillStyle = '#07070b';
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
-
-    ctx.strokeStyle = 'rgba(220, 38, 38, 0.55)';
-    ctx.lineWidth = 4;
-    ctx.strokeRect(18, 18, canvas.width - 36, canvas.height - 36);
-
-    ctx.fillStyle = '#ef4444';
-    ctx.font = '600 24px "JetBrains Mono", monospace';
-    ctx.textAlign = 'center';
-    ctx.fillText('STATION 00  //  THE FORGE LINE', canvas.width / 2, 86);
-
-    ctx.fillStyle = '#f4f4f6';
-    ctx.font = '700 108px "Space Grotesk", sans-serif';
-    ctx.fillText('SANAULLAH', canvas.width / 2, 224);
-
-    const grad = ctx.createLinearGradient(260, 0, canvas.width - 260, 0);
-    grad.addColorStop(0, 'rgba(220, 38, 38, 0)');
-    grad.addColorStop(0.5, '#ef4444');
-    grad.addColorStop(1, 'rgba(220, 38, 38, 0)');
-    ctx.fillStyle = grad;
-    ctx.fillRect(260, 250, canvas.width - 520, 4);
-
-    ctx.fillStyle = '#cbd5e1';
-    ctx.font = '500 38px "Inter", sans-serif';
-    ctx.fillText('Full-Stack MERN Developer', canvas.width / 2, 318);
-
-    ctx.fillStyle = '#71717a';
-    ctx.font = '500 20px "JetBrains Mono", monospace';
-    ctx.fillText('RENDERFORGE FOUNDRY  •  PAKISTAN', canvas.width / 2, 368);
-  }
-  const tex = new THREE.CanvasTexture(canvas);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  return tex;
-}
-
-function createRailShaderMaterial(): THREE.ShaderMaterial {
-  return new THREE.ShaderMaterial({
-    uniforms: {
-      uTime: { value: 0 },
-      uProgress: { value: 0 },
-    },
-    vertexShader: `
-      varying vec2 vUv;
-      void main() {
-        vUv = uv;
-        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
-      }
-    `,
-    fragmentShader: `
-      uniform float uTime;
-      uniform float uProgress;
-      varying vec2 vUv;
-
-      void main() {
-        float flow = fract(vUv.y * 42.0 - uTime * 0.55);
-        float pulse = smoothstep(0.0, 0.25, flow) * smoothstep(0.65, 0.25, flow);
-
-        float center = 1.0 - abs(vUv.x - 0.5) * 2.0;
-        float core = pow(clamp(center, 0.0, 1.0), 1.6);
-
-        float distToActive = abs((1.0 - vUv.y) - uProgress);
-        float activeGlow = smoothstep(0.14, 0.0, distToActive);
-
-        vec3 baseCrimson = vec3(0.52, 0.04, 0.06);
-        vec3 hotCrimson = vec3(0.96, 0.22, 0.18);
-        vec3 moltenCore = vec3(1.0, 0.56, 0.34);
-
-        vec3 col = mix(baseCrimson, hotCrimson, core * (0.55 + 0.45 * pulse));
-        col += moltenCore * (core * activeGlow * 0.72);
-
-        gl_FragColor = vec4(col, 0.98);
-      }
-    `,
-    transparent: false,
-  });
 }
 
 function createFallbackController(
@@ -161,7 +77,6 @@ function createFallbackController(
       exploded = on && active !== 'opening' ? active : null;
       callbacks.onExplodedChange?.(exploded);
     },
-    setMapOpen: (open) => callbacks.onMapChange?.(open),
     getProfile: () => profile,
     dispose: () => {},
   };
@@ -208,43 +123,18 @@ export function initFoundryScene(
   renderer.toneMappingExposure = 1.14;
 
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color(0x060609);
-  const baseFogDensity = 0.017;
-  const fog = new THREE.FogExp2(0x060609, baseFogDensity);
-  scene.fog = fog;
-
   const camera = new THREE.PerspectiveCamera(
     window.innerWidth < 768 ? 54 : 46,
     window.innerWidth / Math.max(window.innerHeight, 1),
     0.1,
-    300
+    180
   );
 
-  // =========================================================
-  // Lighting — Ambient + Directional + Dynamic Station Rover Lights
-  // =========================================================
-  const ambient = new THREE.AmbientLight(0xd4d4e0, 0.58);
-  scene.add(ambient);
-
-  const keyLight = new THREE.DirectionalLight(0xffffff, 1.35);
-  keyLight.position.set(8, 16, 10);
-  scene.add(keyLight);
-
-  const openingLight = new THREE.PointLight(0xef4444, 16, 24, 1.5);
-  openingLight.position.set(0, 2.2, -1.5);
-  scene.add(openingLight);
-
-  const stationKeyLight = new THREE.PointLight(0xef4444, 24, 30, 1.4);
-  stationKeyLight.position.set(0, 3.3, -23);
-  scene.add(stationKeyLight);
-
-  const stationRimLight = new THREE.PointLight(0xf97316, 12, 22, 1.5);
-  stationRimLight.position.set(-4.5, 2.0, -26);
-  scene.add(stationRimLight);
+  // Separate foundry background animation module
+  const background = createFoundryBackground(scene, profile);
 
   const disposableGeometries: THREE.BufferGeometry[] = [];
   const disposableMaterials: THREE.Material[] = [];
-  const disposableTextures: THREE.Texture[] = [];
 
   const trackGeo = <T extends THREE.BufferGeometry>(g: T): T => {
     disposableGeometries.push(g);
@@ -255,88 +145,6 @@ export function initFoundryScene(
     return m;
   };
 
-  // =========================================================
-  // Dark Foundry Floor & Instanced Gantry Tunnel (Z = +10..-204)
-  // =========================================================
-  const railLength = 214;
-  const railCenterZ = -97;
-
-  const floorMat = trackMat(
-    new THREE.MeshStandardMaterial({
-      color: 0x09090d,
-      metalness: 0.72,
-      roughness: 0.45,
-    })
-  );
-  const floor = new THREE.Mesh(trackGeo(new THREE.PlaneGeometry(60, 232)), floorMat);
-  floor.rotation.x = -Math.PI / 2;
-  floor.position.set(0, -1.55, railCenterZ);
-  scene.add(floor);
-
-  const grid = new THREE.GridHelper(230, 84, 0x2b1215, 0x13131b);
-  grid.position.set(0, -1.53, railCenterZ);
-  scene.add(grid);
-
-  const ribMat = trackMat(
-    new THREE.MeshStandardMaterial({
-      color: 0x13131a,
-      metalness: 0.85,
-      roughness: 0.35,
-    })
-  );
-
-  const ribZPositions: number[] = [];
-  for (let z = 4; z >= -202; z -= 8) {
-    ribZPositions.push(z);
-  }
-  const ribLegGeo = trackGeo(new THREE.BoxGeometry(0.32, 9.5, 0.48));
-  const ribBeamGeo = trackGeo(new THREE.BoxGeometry(15.2, 0.36, 0.54));
-
-  const leftLegs = new THREE.InstancedMesh(ribLegGeo, ribMat, ribZPositions.length);
-  const rightLegs = new THREE.InstancedMesh(ribLegGeo, ribMat, ribZPositions.length);
-  const beams = new THREE.InstancedMesh(ribBeamGeo, ribMat, ribZPositions.length);
-  const dummy = new THREE.Object3D();
-
-  ribZPositions.forEach((rz, idx) => {
-    dummy.position.set(-7.4, 3.2, rz);
-    dummy.updateMatrix();
-    leftLegs.setMatrixAt(idx, dummy.matrix);
-
-    dummy.position.set(7.4, 3.2, rz);
-    dummy.updateMatrix();
-    rightLegs.setMatrixAt(idx, dummy.matrix);
-
-    dummy.position.set(0, 7.9, rz);
-    dummy.updateMatrix();
-    beams.setMatrixAt(idx, dummy.matrix);
-  });
-  scene.add(leftLegs, rightLegs, beams);
-
-  // =========================================================
-  // THE GLOWING CRIMSON RAIL (Z = +10 to Z = -204)
-  // =========================================================
-  const railMat = trackMat(createRailShaderMaterial());
-  const railMesh = new THREE.Mesh(
-    trackGeo(new THREE.PlaneGeometry(0.46, railLength, 1, 96)),
-    railMat
-  );
-  railMesh.rotation.x = -Math.PI / 2;
-  railMesh.position.set(0, -1.49, railCenterZ);
-  scene.add(railMesh);
-
-  const sideBarGeo = trackGeo(new THREE.BoxGeometry(0.14, 0.14, railLength));
-  for (const sx of [-0.34, 0.34]) {
-    const bar = new THREE.Mesh(sideBarGeo, ribMat);
-    bar.position.set(sx, -1.46, railCenterZ);
-    scene.add(bar);
-  }
-
-  // =========================================================
-  // STATION 00 — Opening Shot ("Sanaullah, Full-Stack MERN Developer")
-  // =========================================================
-  const openingGroup = new THREE.Group();
-  openingGroup.position.set(0, 0, -4.2);
-
   const ringMat = trackMat(
     new THREE.MeshStandardMaterial({
       color: 0xdc2626,
@@ -346,57 +154,17 @@ export function initFoundryScene(
       metalness: 0.4,
     })
   );
-  const openingPad = new THREE.Mesh(
-    trackGeo(new THREE.TorusGeometry(2.4, 0.045, 8, profile.tier === 'mobile' ? 28 : 48)),
-    ringMat
-  );
-  openingPad.rotation.x = Math.PI / 2;
-  openingPad.position.y = -1.46;
-  openingGroup.add(openingPad);
 
-  const openingFrame = new THREE.Mesh(
-    trackGeo(new THREE.BoxGeometry(6.8, 2.9, 0.22)),
-    trackMat(
-      new THREE.MeshStandardMaterial({
-        color: 0x101016,
-        metalness: 0.85,
-        roughness: 0.28,
-      })
-    )
-  );
-  openingFrame.position.y = 1.65;
-  openingGroup.add(openingFrame);
+  // Separate main opening shot animation module (Station 00)
+  const openingStation = createOpeningStationObject(profile.tier === 'mobile', ringMat);
+  scene.add(openingStation.root);
 
-  const plateTex = createOpeningPlateTexture();
-  disposableTextures.push(plateTex);
-  const plateMesh = new THREE.Mesh(
-    trackGeo(new THREE.PlaneGeometry(6.45, 2.65)),
-    trackMat(new THREE.MeshBasicMaterial({ map: plateTex }))
-  );
-  plateMesh.position.set(0, 1.65, 0.125);
-  openingGroup.add(plateMesh);
-
-  const openingInteractive = new THREE.Mesh(
-    trackGeo(new THREE.CylinderGeometry(2.6, 2.6, 3.6, 12)),
-    trackMat(new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false }))
-  );
-  openingInteractive.position.y = 0.4;
-  openingInteractive.userData.stationId = 'opening';
-  openingGroup.add(openingInteractive);
-
-  scene.add(openingGroup);
-
-  // =========================================================
-  // STATIONS 01..08 — All Real Projects Along the Crimson Rail
-  // =========================================================
-  const stationEntries = new Map<
-    string,
-    { z: number; handle: StationObjectHandle }
-  >();
+  // Per-project station animations placed along the crimson rail
+  const stationEntries = new Map<string, { z: number; handle: StationObjectHandle }>();
   const stationRingGeo = trackGeo(
     new THREE.TorusGeometry(3.45, 0.055, 8, profile.tier === 'mobile' ? 24 : 44)
   );
-  const clickableObjects: THREE.Object3D[] = [openingInteractive];
+  const clickableObjects: THREE.Object3D[] = [openingStation.interactiveMesh];
 
   for (const station of ACTIVE_STATIONS) {
     const padGroup = new THREE.Group();
@@ -415,77 +183,16 @@ export function initFoundryScene(
     clickableObjects.push(...handle.interactiveMeshes);
   }
 
-  // =========================================================
-  // Subtle Foundry Embers Across the Rail
-  // =========================================================
-  let emberMaterial: THREE.ShaderMaterial | null = null;
-  if (profile.emberCount > 0) {
-    const count = profile.emberCount;
-    const positions = new Float32Array(count * 3);
-    const phases = new Float32Array(count);
-    for (let i = 0; i < count; i++) {
-      positions[i * 3] = (Math.random() - 0.5) * 14;
-      positions[i * 3 + 1] = -1.4 + Math.random() * 6.5;
-      positions[i * 3 + 2] = 6 - Math.random() * 208;
-      phases[i] = Math.random() * Math.PI * 2;
-    }
-    const geo = trackGeo(new THREE.BufferGeometry());
-    geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
-    geo.setAttribute('aPhase', new THREE.BufferAttribute(phases, 1));
-
-    emberMaterial = trackMat(
-      new THREE.ShaderMaterial({
-        uniforms: { uTime: { value: 0 } },
-        vertexShader: `
-          attribute float aPhase;
-          uniform float uTime;
-          varying float vAlpha;
-          void main() {
-            vec3 pos = position;
-            pos.y += mod(uTime * 0.45 + aPhase, 4.2) * 0.35;
-            pos.x += sin(uTime * 0.7 + aPhase) * 0.14;
-            vec4 mvPosition = modelViewMatrix * vec4(pos, 1.0);
-            gl_PointSize = clamp(24.0 / max(-mvPosition.z, 1.0), 1.5, 5.5);
-            vAlpha = 0.25 + 0.35 * sin(uTime * 1.4 + aPhase);
-            gl_Position = projectionMatrix * mvPosition;
-          }
-        `,
-        fragmentShader: `
-          varying float vAlpha;
-          void main() {
-            float d = length(gl_PointCoord - vec2(0.5));
-            if (d > 0.5) discard;
-            float glow = smoothstep(0.5, 0.05, d);
-            gl_FragColor = vec4(0.95, 0.28, 0.22, glow * vAlpha);
-          }
-        `,
-        transparent: true,
-        depthWrite: false,
-        blending: THREE.AdditiveBlending,
-      })
-    );
-
-    scene.add(new THREE.Points(geo, emberMaterial));
-  }
-
-  // =========================================================
-  // Camera Choreography State (Rail + Exploded + Aerial Map)
-  // =========================================================
+  // Rail camera state & ScrollTrigger integration
   const railState = { progress: 0 };
   const inspectBlend = { value: 0 };
-  const mapBlend = { value: 0 };
   const pointerOffset = { x: 0, y: 0, targetX: 0, targetY: 0 };
 
   let activeStation: StationId = 'opening';
   let explodedStation: StationId | null = null;
-  let isMapOpen = false;
   let activeScrollTween: gsap.core.Tween | null = null;
 
   function setExploded(exploded: boolean) {
-    if (exploded && isMapOpen) {
-      setMapOpen(false);
-    }
-
     const targetId = exploded
       ? activeStation === 'opening'
         ? ACTIVE_STATIONS[0]?.id ?? null
@@ -530,7 +237,6 @@ export function initFoundryScene(
     }
   }
 
-  // GSAP ScrollTrigger linking page scroll/swipe to rail progress
   const scrollTween = gsap.to(railState, {
     progress: 1,
     ease: 'none',
@@ -540,29 +246,13 @@ export function initFoundryScene(
       end: 'bottom bottom',
       scrub: profile.ambientAnimation ? 0.55 : true,
       onUpdate: (self) => {
-        railMat.uniforms.uProgress.value = self.progress;
         updateStationFromProgress(self.progress);
       },
     },
   });
 
-  function setMapOpen(open: boolean) {
-    if (open && explodedStation) {
-      setExploded(false);
-    }
-    if (isMapOpen === open) return;
-    isMapOpen = open;
-    gsap.to(mapBlend, {
-      value: open ? 1 : 0,
-      duration: profile.ambientAnimation ? 0.9 : 0,
-      ease: 'power3.inOut',
-    });
-    callbacks.onMapChange?.(open);
-  }
-
   function flyToStation(id: StationId) {
     if (!STATION_ORDER.includes(id)) return;
-    if (isMapOpen) setMapOpen(false);
     if (explodedStation && id !== explodedStation) setExploded(false);
 
     const ratio = getStationProgress(id);
@@ -578,7 +268,6 @@ export function initFoundryScene(
     if (!profile.ambientAnimation) {
       window.scrollTo({ top: targetY, behavior: 'auto' });
       railState.progress = ratio;
-      railMat.uniforms.uProgress.value = ratio;
       ScrollTrigger.update();
       updateStationFromProgress(ratio);
       return;
@@ -596,7 +285,6 @@ export function initFoundryScene(
       onComplete: () => {
         activeScrollTween = null;
         railState.progress = ratio;
-        railMat.uniforms.uProgress.value = ratio;
         ScrollTrigger.update();
         updateStationFromProgress(ratio);
       },
@@ -609,7 +297,7 @@ export function initFoundryScene(
     flyToStation(STATION_ORDER[nextIdx]);
   }
 
-  // Handle initial deep link (#kap .. #itrc-website)
+  // Deep link handling (#opening, #kap .. #itrc-website)
   const initialHash = window.location.hash.replace('#', '');
   if (initialHash && STATION_ORDER.includes(initialHash) && initialHash !== 'opening') {
     requestAnimationFrame(() => {
@@ -617,7 +305,6 @@ export function initFoundryScene(
       const maxScroll = Math.max(scrollTriggerEl.scrollHeight - window.innerHeight, 0);
       window.scrollTo(0, maxScroll * ratio);
       railState.progress = ratio;
-      railMat.uniforms.uProgress.value = ratio;
       activeStation = initialHash;
       callbacks.onStationChange?.(initialHash);
       ScrollTrigger.refresh();
@@ -632,9 +319,7 @@ export function initFoundryScene(
   };
   window.addEventListener('hashchange', onHashChange);
 
-  // =========================================================
-  // Raycasting for Click/Tap on 3D Station Objects & Map Beacons
-  // =========================================================
+  // Raycasting tap-to-explode on project 3D objects
   const raycaster = new THREE.Raycaster();
   const ndc = new THREE.Vector2();
   let pointerDownPos = { x: 0, y: 0 };
@@ -650,8 +335,7 @@ export function initFoundryScene(
       raycaster.setFromCamera(ndc, camera);
       const hits = raycaster.intersectObjects(clickableObjects, false);
       const hitStation = hits[0]?.object?.userData?.stationId as StationId | undefined;
-      document.body.style.cursor =
-        (hitStation && hitStation !== 'opening') || (isMapOpen && hitStation) ? 'pointer' : '';
+      document.body.style.cursor = hitStation && hitStation !== 'opening' ? 'pointer' : '';
     }
   };
 
@@ -670,11 +354,6 @@ export function initFoundryScene(
     raycaster.setFromCamera(ndc, camera);
     const hits = raycaster.intersectObjects(clickableObjects, false);
     const hitStation = hits[0]?.object?.userData?.stationId as StationId | undefined;
-
-    if (isMapOpen && hitStation) {
-      flyToStation(hitStation);
-      return;
-    }
 
     if (hitStation && hitStation !== 'opening') {
       if (activeStation !== hitStation) {
@@ -711,8 +390,6 @@ export function initFoundryScene(
   const railLook = new THREE.Vector3();
   const inspectPos = new THREE.Vector3();
   const inspectLook = new THREE.Vector3();
-  const mapPos = new THREE.Vector3(74, 112, -96);
-  const mapLook = new THREE.Vector3(22, -1.0, -96);
 
   const lastStationZ = ACTIVE_STATIONS[ACTIVE_STATIONS.length - 1]?.zPosition ?? -192;
 
@@ -722,31 +399,27 @@ export function initFoundryScene(
     if (document.hidden) return;
 
     const elapsed = clock.getElapsedTime();
-    railMat.uniforms.uTime.value = elapsed;
-    if (emberMaterial) {
-      emberMaterial.uniforms.uTime.value = elapsed;
-    }
-
     const p = railState.progress;
     const isNarrow = window.innerWidth < 820;
 
-    // Smoothly interpolate camera path from Z=0 (Opening) to Z=lastStationZ (-192)
     const lookZ = THREE.MathUtils.lerp(-4.8, lastStationZ, p);
     const camOffsetZ = isNarrow ? 13.0 : 11.4;
     const startCamZ = isNarrow ? 7.8 : 6.2;
     const camZ = THREE.MathUtils.lerp(startCamZ, lastStationZ + camOffsetZ, p);
-    const camY = p < 0.125
-      ? THREE.MathUtils.lerp(1.9, isNarrow ? 2.7 : 2.35, p / 0.125)
-      : isNarrow
-      ? 2.7
-      : 2.35;
+    const camY =
+      p < 0.125
+        ? THREE.MathUtils.lerp(1.9, isNarrow ? 2.7 : 2.35, p / 0.125)
+        : isNarrow
+          ? 2.7
+          : 2.35;
 
-    // Move dynamic station key & rim lights along with camera focus
     const activeZ = STATION_Z_MAP[activeStation] ?? lookZ;
-    stationKeyLight.position.z = THREE.MathUtils.lerp(stationKeyLight.position.z, activeZ + 1.2, 0.08);
-    stationRimLight.position.z = THREE.MathUtils.lerp(stationRimLight.position.z, activeZ - 2.2, 0.08);
+    background.update(elapsed, p, activeZ);
 
-    // Animate only stations within camera range (Android GPU budget)
+    if (Math.abs(camZ) < 38) {
+      openingStation.update(elapsed, profile.ambientAnimation);
+    }
+
     for (const entry of stationEntries.values()) {
       if (Math.abs(entry.z - camZ) < 52) {
         entry.handle.update(elapsed, profile.ambientAnimation);
@@ -755,7 +428,7 @@ export function initFoundryScene(
 
     pointerOffset.x += (pointerOffset.targetX - pointerOffset.x) * 0.06;
     pointerOffset.y += (pointerOffset.targetY - pointerOffset.y) * 0.06;
-    const damp = profile.tier === 'desktop' ? 1 - Math.max(inspectBlend.value, mapBlend.value) : 0;
+    const damp = profile.tier === 'desktop' ? 1 - inspectBlend.value : 0;
 
     railPos.set(pointerOffset.x * damp, camY + pointerOffset.y * damp * 0.6, camZ);
     railLook.set(0, THREE.MathUtils.lerp(1.55, 1.15, Math.min(p * 8, 1)), lookZ);
@@ -771,12 +444,6 @@ export function initFoundryScene(
 
     tempCamPos.copy(railPos).lerp(inspectPos, inspectBlend.value);
     tempLookAt.copy(railLook).lerp(inspectLook, inspectBlend.value);
-
-    tempCamPos.lerp(mapPos, mapBlend.value);
-    tempLookAt.lerp(mapLook, mapBlend.value);
-
-    // Clear distance fog subtly during aerial pull-back map
-    fog.density = baseFogDensity * (1 - mapBlend.value * 0.74);
 
     camera.position.copy(tempCamPos);
     camera.lookAt(tempLookAt);
@@ -798,12 +465,13 @@ export function initFoundryScene(
     window.removeEventListener('resize', onResize);
     document.body.style.cursor = '';
 
+    background.dispose();
+    openingStation.dispose();
     for (const entry of stationEntries.values()) {
       entry.handle.dispose();
     }
     disposableGeometries.forEach((g) => g.dispose());
     disposableMaterials.forEach((m) => m.dispose());
-    disposableTextures.forEach((t) => t.dispose());
     renderer.dispose();
   }
 
@@ -811,7 +479,6 @@ export function initFoundryScene(
     flyToStation,
     stepStation,
     setExploded,
-    setMapOpen,
     getProfile: () => profile,
     dispose,
   };

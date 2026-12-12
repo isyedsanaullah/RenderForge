@@ -1,18 +1,6 @@
 import * as THREE from 'three';
 import gsap from 'gsap';
-
-export interface KapStationHandle {
-  root: THREE.Group;
-  layers: {
-    screen: THREE.Group;
-    api: THREE.Group;
-    database: THREE.Group;
-  };
-  interactiveMeshes: THREE.Object3D[];
-  setExploded: (exploded: boolean, instant?: boolean) => void;
-  update: (elapsed: number, animate: boolean) => void;
-  dispose: () => void;
-}
+import type { StationBuilderFn, StationObjectHandle } from './shared';
 
 interface VaultUnit {
   group: THREE.Group;
@@ -40,15 +28,13 @@ function createScreenGridTexture(): THREE.CanvasTexture {
     ctx.fillStyle = '#09090d';
     ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-    // Subtle crimson top header bar representing KAP POS UI
     ctx.fillStyle = '#dc2626';
     ctx.fillRect(24, 22, 118, 8);
     ctx.fillStyle = '#27272f';
     ctx.fillRect(156, 22, 220, 8);
     ctx.fillRect(402, 22, 86, 8);
 
-    // Three abstract ledger rows (inventory, POS cart, FIFO batch)
-    for (let row = 0; row < 5; row++) {
+    for (let row = 0; row < 5; row += 1) {
       const y = 58 + row * 46;
       ctx.fillStyle = row % 2 === 0 ? '#14141c' : '#101016';
       ctx.fillRect(24, y, 464, 34);
@@ -65,7 +51,7 @@ function createScreenGridTexture(): THREE.CanvasTexture {
   return tex;
 }
 
-export function createKapStationObject(compactMode = false): KapStationHandle {
+export const buildKap: StationBuilderFn = (compactMode = false): StationObjectHandle => {
   const root = new THREE.Group();
   root.name = 'kap-station-object';
 
@@ -92,7 +78,6 @@ export function createKapStationObject(compactMode = false): KapStationHandle {
     return m;
   };
 
-  // Shared materials
   const darkIronMat = regMat(
     new THREE.MeshStandardMaterial({
       color: 0x16161d,
@@ -133,7 +118,6 @@ export function createKapStationObject(compactMode = false): KapStationHandle {
     })
   );
 
-  // Invisible generous hit target for easy click/tap on both desktop & touchscreens
   const hitMesh = new THREE.Mesh(
     regGeo(new THREE.CylinderGeometry(3.8, 4.0, 4.8, 16)),
     regMat(
@@ -149,17 +133,15 @@ export function createKapStationObject(compactMode = false): KapStationHandle {
   root.add(hitMesh);
   interactiveMeshes.push(hitMesh);
 
-  // =========================================================
-  // 1. DATABASE LAYER — 3 Separate Shop Vaults, Separate DBs
-  // =========================================================
+  // Database Layer — 3 isolated shop vaults
   const ASSEMBLED_DB_Y = -0.35;
   const EXPLODED_DB_Y = -1.75;
   dbGroup.position.y = ASSEMBLED_DB_Y;
 
   const vaultPositions = [
-    { angle: -Math.PI / 2, isFlagship: true }, // Center-front flagship vault
-    { angle: (Math.PI * 5) / 6, isFlagship: false }, // Rear-left tenant vault
-    { angle: Math.PI / 6, isFlagship: false }, // Rear-right tenant vault
+    { angle: -Math.PI / 2, isFlagship: true },
+    { angle: (Math.PI * 5) / 6, isFlagship: false },
+    { angle: Math.PI / 6, isFlagship: false },
   ];
   const baseRadius = 2.05;
   const explodedRadius = 3.05;
@@ -180,7 +162,6 @@ export function createKapStationObject(compactMode = false): KapStationHandle {
 
     unit.position.set(baseX, 0, baseZ);
 
-    // Armored vault base chassis
     const body = new THREE.Mesh(vaultBodyGeo, obsidianMat);
     body.position.y = 0.68;
     body.userData.stationId = 'kap';
@@ -191,7 +172,6 @@ export function createKapStationObject(compactMode = false): KapStationHandle {
     topCap.position.y = 1.38;
     unit.add(topCap);
 
-    // 4 Corner isolation armor ribs
     for (const sx of [-0.74, 0.74]) {
       for (const sz of [-0.74, 0.74]) {
         const rib = new THREE.Mesh(shieldPillarGeo, darkIronMat);
@@ -200,7 +180,6 @@ export function createKapStationObject(compactMode = false): KapStationHandle {
       }
     }
 
-    // Isolated glowing DB core visible inside/above vault aperture
     const coreMat = cfg.isFlagship ? crimsonGlowMat : amberAccentMat;
     const coreMesh = new THREE.Mesh(dbCoreGeo, coreMat);
     coreMesh.position.y = 0.86;
@@ -217,9 +196,7 @@ export function createKapStationObject(compactMode = false): KapStationHandle {
     vaults.push({ group: unit, baseX, baseZ, targetX, targetZ, coreMesh, ringMesh });
   }
 
-  // =========================================================
-  // 2. API LAYER — Express Shop Router & Isolated Conduits
-  // =========================================================
+  // API Layer — Express shop router & conduits
   const ASSEMBLED_API_Y = 1.55;
   const EXPLODED_API_Y = 1.75;
   apiGroup.position.y = ASSEMBLED_API_Y;
@@ -242,7 +219,6 @@ export function createKapStationObject(compactMode = false): KapStationHandle {
   const packets: PacketPulse[] = [];
   const packetGeo = regGeo(new THREE.SphereGeometry(0.11, 10, 10));
 
-  // Build 3 independent conduits radiating strictly toward the 3 vaults
   vaultPositions.forEach((cfg, idx) => {
     const start = new THREE.Vector3(Math.cos(cfg.angle) * 0.9, 0, Math.sin(cfg.angle) * 0.9);
     const end = new THREE.Vector3(
@@ -269,9 +245,7 @@ export function createKapStationObject(compactMode = false): KapStationHandle {
     packets.push({ mesh: packet, start, end, phase: idx * 0.33 });
   });
 
-  // =========================================================
-  // 3. SCREEN LAYER — KAP PWA Terminal Slate
-  // =========================================================
+  // Screen Layer — KAP PWA Terminal Slate
   const ASSEMBLED_SCREEN_Y = 2.85;
   const EXPLODED_SCREEN_Y = 4.65;
   screenGroup.position.y = ASSEMBLED_SCREEN_Y;
@@ -311,7 +285,6 @@ export function createKapStationObject(compactMode = false): KapStationHandle {
   bezelGlow.rotation.x = -0.18;
   screenGroup.add(bezelGlow);
 
-  // Exploded tween controller
   let currentTimeline: gsap.core.Timeline | null = null;
 
   function setExploded(exploded: boolean, instant = false) {
@@ -387,4 +360,4 @@ export function createKapStationObject(compactMode = false): KapStationHandle {
     update,
     dispose,
   };
-}
+};

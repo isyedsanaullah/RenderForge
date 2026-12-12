@@ -14,7 +14,7 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const SITE_ROOT = path.resolve(__dirname, '..');
 
-describe('The Forge Line — All 8 Stations & Compact 3D Glassy Cards', () => {
+describe('The Forge Line — Modular Rail Architecture & Dedicated Project Pages', () => {
   it('detects device GPU/accessibility profiles cleanly without blank screen', () => {
     expect(
       detectRenderProfile({
@@ -51,6 +51,30 @@ describe('The Forge Line — All 8 Stations & Compact 3D Glassy Cards', () => {
         webglSupported: false,
       })
     ).toMatchObject({ tier: 'fallback', enableWebGL: false });
+  });
+
+  it('keeps background, opening, and each project 3D animation separated in dedicated files', () => {
+    const engineDir = path.join(SITE_ROOT, 'src', 'engine');
+    const requiredFiles = [
+      'foundryBackground.ts',
+      'openingStationObject.ts',
+      'foundryScene.ts',
+      'stations/shared.ts',
+      'stations/index.ts',
+      'stations/kap.ts',
+      'stations/printq.ts',
+      'stations/collegeshub.ts',
+      'stations/itrcWorkforce.ts',
+      'stations/uvems.ts',
+      'stations/gifto.ts',
+      'stations/nutritrack.ts',
+      'stations/itrcWebsite.ts',
+    ];
+    for (const rel of requiredFiles) {
+      expect(fs.existsSync(path.join(engineDir, rel))).toBe(true);
+    }
+    expect(fs.existsSync(path.join(engineDir, 'kapStationObject.ts'))).toBe(false);
+    expect(fs.existsSync(path.join(engineDir, 'stationObjects.ts'))).toBe(false);
   });
 
   it('keeps opening & all 8 project stations honest, complete, and free of admin links or unverified claims', () => {
@@ -102,25 +126,36 @@ describe('The Forge Line — All 8 Stations & Compact 3D Glassy Cards', () => {
     expect(serialized).not.toContain('68+');
   });
 
-  it('builds static HTML containing real SEO text for all 8 projects and zero forbidden admin links', () => {
+  it('removes Forge Map from / and generates dedicated static project pages under /projects/<id>/', () => {
     const distHtmlPath = path.join(SITE_ROOT, 'dist', 'index.html');
     if (!fs.existsSync(distHtmlPath)) {
       return;
     }
-    const html = fs.readFileSync(distHtmlPath, 'utf8');
-    expect(html).toContain('Sanaullah');
-    expect(html).toContain('Full-Stack MERN Developer');
-    expect(html).toContain('923135013303');
-    expect(html).toContain('In development');
+
+    const indexHtml = fs.readFileSync(distHtmlPath, 'utf8');
+    expect(indexHtml).toContain('Sanaullah');
+    expect(indexHtml).toContain('Full-Stack MERN Developer');
+    expect(indexHtml).not.toContain('forge-map-overlay');
+    expect(indexHtml).not.toContain('map-toggle-btn');
+    expect(indexHtml).not.toContain('Forge Map');
+    expect(indexHtml).not.toMatch(/panel\.renderforge/i);
+    expect(indexHtml).not.toMatch(/\/admin/i);
+
     for (const station of ACTIVE_STATIONS) {
       const escapedName = station.name.replace(/&/g, '&amp;');
-      expect(html).toContain(escapedName);
-      expect(html).toContain(`id="${station.id}"`);
-      expect(html).toContain(`data-fly-station="${station.id}"`);
+      expect(indexHtml).toContain(escapedName);
+      expect(indexHtml).toContain(`href="/projects/${station.id}/"`);
+
+      const detailPath = path.join(SITE_ROOT, 'dist', 'projects', station.id, 'index.html');
+      expect(fs.existsSync(detailPath)).toBe(true);
+      const detailHtml = fs.readFileSync(detailPath, 'utf8');
+      expect(detailHtml).toContain(escapedName);
+      expect(detailHtml).toContain(`href="/#${station.id}"`);
+      expect(detailHtml).toContain('System Architecture Layers');
+      expect(detailHtml).toContain('923135013303');
+      expect(detailHtml).not.toMatch(/panel\.renderforge/i);
+      expect(detailHtml).not.toMatch(/\/admin/i);
     }
-    expect(html).toContain('data-fly-station="opening"');
-    expect(html).not.toMatch(/panel\.renderforge/i);
-    expect(html).not.toMatch(/\/admin/i);
   });
 
   it('guarantees [hidden] overrides utility display rules in global.css', () => {

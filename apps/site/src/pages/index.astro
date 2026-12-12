@@ -1,5 +1,6 @@
 ---
 import '../styles/global.css';
+import ContactFab from '../components/ContactFab.astro';
 import {
   ACTIVE_STATIONS,
   OPENING_STATION,
@@ -60,18 +61,6 @@ function getStatusPillClass(status: StationData['status']): string {
     <!-- Single Full-Screen 3D Foundry Canvas -->
     <canvas id="forge-canvas" aria-hidden="true"></canvas>
 
-    <!-- Pull-Back Map Toggle (Top-Right) -->
-    <button
-      id="map-toggle-btn"
-      type="button"
-      aria-expanded="false"
-      aria-controls="forge-map-overlay"
-      class="forge-glass-crimson fixed top-4 right-4 z-40 inline-flex items-center gap-2 rounded-full px-4 py-2 text-xs font-semibold tracking-wider text-zinc-100 uppercase transition hover:border-red-500/70 hover:text-white sm:top-6 sm:right-6"
-    >
-      <span class="inline-block h-2 w-2 rounded-full bg-red-500 shadow-[0_0_8px_#ef4444]"></span>
-      <span id="map-toggle-label">Forge Map</span>
-    </button>
-
     <!-- Compact Rail Stepper Pill (Bottom-Center Desktop / Bottom-Left Mobile) -->
     <nav
       aria-label="Station rail stepper"
@@ -85,14 +74,12 @@ function getStatusPillClass(status: StationData['status']): string {
       >
         ◀
       </button>
-      <button
-        id="stepper-title-btn"
-        type="button"
-        title="Open Forge Map"
-        class="font-mono-code max-w-[11rem] truncate px-2 py-1 text-[11px] font-medium text-zinc-200 transition hover:text-red-300 sm:max-w-[16rem]"
+      <span
+        id="stepper-title-label"
+        class="font-mono-code max-w-[11rem] truncate px-2 py-1 text-[11px] font-medium text-zinc-200 sm:max-w-[16rem]"
       >
         00 · {OPENING_STATION.title}
-      </button>
+      </span>
       <button
         id="step-next-btn"
         type="button"
@@ -104,174 +91,7 @@ function getStatusPillClass(status: StationData['status']): string {
     </nav>
 
     <!-- Always-Visible Single Floating Contact Trigger -->
-    <div class="fixed right-4 bottom-4 z-40 flex flex-col items-end gap-2.5 sm:right-6 sm:bottom-6">
-      <div
-        id="contact-popover"
-        role="dialog"
-        aria-label="Contact Sanaullah"
-        hidden
-        class="forge-glass-crimson w-72 rounded-2xl p-4 shadow-2xl"
-      >
-        <div class="mb-3 flex items-center justify-between border-b border-white/10 pb-2.5">
-          <div class="flex items-center gap-2.5">
-            <img src="/brand/rf-icon-dark.svg" alt="" class="h-5 w-5" />
-            <div>
-              <p class="font-display text-sm font-bold text-white">{OWNER_CONTACT.name}</p>
-              <p class="text-[11px] text-zinc-400">{OWNER_CONTACT.title}</p>
-            </div>
-          </div>
-          <button
-            id="contact-close-btn"
-            type="button"
-            aria-label="Close contact options"
-            class="rounded-md px-2 py-1 text-xs text-zinc-400 hover:bg-white/10 hover:text-white"
-          >
-            ✕
-          </button>
-        </div>
-
-        <ul class="space-y-1.5 text-sm">
-          <li>
-            <a
-              href={`https://wa.me/${OWNER_CONTACT.whatsappNumber}`}
-              target="_blank"
-              rel="noopener noreferrer"
-              class="flex items-center justify-between rounded-xl border border-red-500/25 bg-red-600/15 px-3 py-2.5 font-medium text-red-200 transition hover:border-red-500/50 hover:bg-red-600/25"
-            >
-              <span>WhatsApp</span>
-              <span class="font-mono-code text-xs text-red-300">{OWNER_CONTACT.whatsappDisplay}</span>
-            </a>
-          </li>
-          <li>
-            <a
-              href={`mailto:${OWNER_CONTACT.email}`}
-              class="flex items-center justify-between rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2 text-zinc-200 transition hover:border-white/25 hover:bg-white/[0.07]"
-            >
-              <span>Email</span>
-              <span class="font-mono-code truncate pl-2 text-xs text-zinc-400">{OWNER_CONTACT.email}</span>
-            </a>
-          </li>
-          <li>
-            <a
-              href={OWNER_CONTACT.githubUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              class="flex items-center justify-between rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2 text-zinc-200 transition hover:border-white/25 hover:bg-white/[0.07]"
-            >
-              <span>GitHub</span>
-              <span class="font-mono-code text-xs text-zinc-400">@isyedsanaullah</span>
-            </a>
-          </li>
-          <li>
-            <a
-              href={OWNER_CONTACT.linkedinUrl}
-              class="flex items-center justify-between rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2 text-zinc-200 transition hover:border-white/25 hover:bg-white/[0.07]"
-            >
-              <span>LinkedIn</span>
-              <span class="font-mono-code text-xs text-zinc-500">Profile</span>
-            </a>
-          </li>
-        </ul>
-      </div>
-
-      <button
-        id="contact-fab-btn"
-        type="button"
-        aria-expanded="false"
-        aria-controls="contact-popover"
-        class="inline-flex items-center gap-2 rounded-full border border-red-500/55 bg-red-600 px-3.5 py-2 text-xs font-semibold tracking-wide text-white shadow-[0_0_24px_rgba(220,38,38,0.45)] transition hover:bg-red-500 sm:px-4 sm:py-2.5"
-      >
-        <span>Contact</span>
-        <span class="font-mono-code hidden text-[11px] text-red-100 sm:inline">WA · Email</span>
-      </button>
-    </div>
-
-    <!-- Aerial Pull-Back Station Map Overlay (All 8 Projects + Opening Shot) -->
-    <div
-      id="forge-map-overlay"
-      hidden
-      class="pointer-events-auto fixed inset-0 z-30 flex items-end justify-center bg-black/35 p-3 pb-16 sm:p-6 sm:pb-20"
-    >
-      <div class="forge-glass-crimson max-h-[62dvh] w-full max-w-5xl overflow-y-auto rounded-2xl p-4 sm:p-5">
-        <div class="mb-3 flex items-center justify-between border-b border-white/10 pb-2.5">
-          <div>
-            <p class="font-mono-code text-[11px] tracking-widest text-red-400 uppercase">
-              Aerial Rail Overview · 00 – 08
-            </p>
-            <h2 class="font-display text-lg font-bold text-white">Select a Station to Fly</h2>
-          </div>
-          <button
-            id="map-close-btn"
-            type="button"
-            class="rounded-lg border border-white/15 px-3 py-1.5 text-xs text-zinc-300 hover:bg-white/10"
-          >
-            Back to Rail
-          </button>
-        </div>
-
-        <div class="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
-          <button
-            type="button"
-            data-fly-station="opening"
-            class="flex items-start gap-2.5 rounded-xl border border-white/10 bg-white/[0.03] p-2.5 text-left transition hover:border-red-500/50 hover:bg-red-500/10"
-          >
-            <span class="font-mono-code mt-0.5 shrink-0 rounded bg-red-500/20 px-1.5 py-0.5 text-xs font-semibold text-red-300">
-              {OPENING_STATION.stationNumber}
-            </span>
-            <div class="min-w-0">
-              <p class="font-display truncate text-sm font-semibold text-white">{OPENING_STATION.title}</p>
-              <p class="truncate text-xs text-zinc-400">{OPENING_STATION.subtitle}</p>
-            </div>
-          </button>
-
-          {ACTIVE_STATIONS.map((station) => (
-            <button
-              type="button"
-              data-fly-station={station.id}
-              class="flex items-start gap-2.5 rounded-xl border border-white/12 bg-white/[0.03] p-2.5 text-left transition hover:border-red-500/60 hover:bg-red-500/15"
-            >
-              <span class="font-mono-code mt-0.5 shrink-0 rounded bg-red-600/25 px-1.5 py-0.5 text-xs font-semibold text-red-200">
-                {station.stationNumber}
-              </span>
-              <div class="min-w-0">
-                <p class="font-display truncate text-sm font-semibold text-white">{station.name}</p>
-                <p class="truncate text-xs text-zinc-400">
-                  {station.status} · {station.techStack.slice(0, 3).join(' · ')}
-                </p>
-              </div>
-            </button>
-          ))}
-        </div>
-      </div>
-    </div>
-
-    <!-- On-Demand Full Dossier Sheet (Populated from Semantic Station HTML) -->
-    <div
-      id="station-detail-modal"
-      hidden
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="detail-modal-title"
-      class="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm sm:p-8"
-    >
-      <div class="glass-3d-card max-h-[86dvh] w-full max-w-2xl overflow-y-auto p-6 shadow-2xl">
-        <div class="mb-4 flex items-start justify-between gap-4 border-b border-white/10 pb-3">
-          <div>
-            <p id="detail-modal-eyebrow" class="font-mono-code text-[11px] tracking-widest text-red-400 uppercase"></p>
-            <h2 id="detail-modal-title" class="font-display mt-1 text-2xl font-bold text-white"></h2>
-          </div>
-          <button
-            id="detail-modal-close"
-            type="button"
-            aria-label="Close project details"
-            class="rounded-lg border border-white/15 px-3 py-1.5 text-xs font-semibold text-zinc-300 hover:bg-white/10 hover:text-white"
-          >
-            Close ✕
-          </button>
-        </div>
-        <div id="detail-modal-body" class="space-y-4 text-xs leading-relaxed text-zinc-300"></div>
-      </div>
-    </div>
+    <ContactFab />
 
     <!-- 9-Stop Scroll Track Driving GSAP ScrollTrigger Along The Crimson Rail -->
     <main id="scroll-track" class="relative h-[900dvh]">
@@ -313,6 +133,7 @@ function getStatusPillClass(status: StationData['status']): string {
         const waUrl = buildProjectWhatsAppUrl(station.name);
         const visibleStack = station.techStack.slice(0, 5);
         const extraStackCount = Math.max(0, station.techStack.length - visibleStack.length);
+        const detailHref = `/projects/${station.id}/`;
 
         return (
           <section
@@ -346,7 +167,7 @@ function getStatusPillClass(status: StationData['status']): string {
                 </header>
 
                 <!-- Card 2 (Top-Right): What It Offers -->
-                <div class="glass-3d-card glass-3d-right p-4 lg:fixed lg:top-20 lg:right-7 lg:w-[19.5rem] lg:p-4">
+                <div class="glass-3d-card glass-3d-right p-4 lg:fixed lg:top-10 lg:right-7 lg:w-[19.5rem] lg:p-4">
                   <p class="font-mono-code text-[10px] font-semibold tracking-widest text-red-400 uppercase">
                     What it offers
                   </p>
@@ -379,7 +200,7 @@ function getStatusPillClass(status: StationData['status']): string {
                   </div>
                 </div>
 
-                <!-- Card 4 (Bottom-Right): Actions -->
+                <!-- Card 4 (Bottom-Right): Actions + Link to Project Content Page -->
                 <div class="glass-3d-card glass-3d-right p-3.5 lg:fixed lg:right-7 lg:bottom-20 lg:w-[19.5rem] lg:p-4">
                   <p class="font-mono-code hidden text-[10px] text-zinc-400 lg:block">
                     Tap center 3D model or inspect layers
@@ -392,15 +213,12 @@ function getStatusPillClass(status: StationData['status']): string {
                     >
                       Explode 3D
                     </button>
-                    <button
-                      type="button"
-                      data-detail-trigger={station.id}
-                      data-detail-title={station.name}
-                      data-detail-eyebrow={`Station ${station.stationNumber} · ${station.status}`}
+                    <a
+                      href={detailHref}
                       class="rounded-full border border-white/15 bg-white/[0.05] px-3 py-1.5 text-xs font-semibold text-zinc-200 transition hover:border-white/35 hover:text-white"
                     >
-                      More Details
-                    </button>
+                      View Details →
+                    </a>
                     <a
                       href={waUrl}
                       target="_blank"
@@ -475,6 +293,12 @@ function getStatusPillClass(status: StationData['status']): string {
                   Collapse (Esc) ✕
                 </button>
                 <a
+                  href={detailHref}
+                  class="forge-glass rounded-full px-4 py-1.5 text-xs font-semibold text-zinc-200 transition hover:border-white/35"
+                >
+                  View Details →
+                </a>
+                <a
                   href={waUrl}
                   target="_blank"
                   rel="noopener noreferrer"
@@ -484,63 +308,6 @@ function getStatusPillClass(status: StationData['status']): string {
                 </a>
               </div>
             </aside>
-
-            <!-- REAL SEMANTIC HTML DOSSIER (SEO + Screen Readers + Fallback + More Details Modal) -->
-            <div id={`sr-details-${station.id}`} class="sr-full-details glass-3d-card mt-4 p-5 space-y-3 text-xs text-zinc-300">
-              <p class="text-sm font-medium text-white">{station.oneLinePitch}</p>
-              <div>
-                <h3 class="font-mono-code text-[11px] font-semibold tracking-widest text-red-400 uppercase">Problem</h3>
-                <p class="mt-1">{station.problem}</p>
-              </div>
-              <div>
-                <h3 class="font-mono-code text-[11px] font-semibold tracking-widest text-red-400 uppercase">Solution</h3>
-                <p class="mt-1">{station.solution}</p>
-              </div>
-              <div>
-                <h3 class="font-mono-code text-[11px] font-semibold tracking-widest text-red-400 uppercase">Key Features</h3>
-                <ul class="mt-1 list-disc space-y-1 pl-4">
-                  {station.keyFeatures.map((feat) => (
-                    <li>{feat}</li>
-                  ))}
-                </ul>
-              </div>
-              <div>
-                <h3 class="font-mono-code text-[11px] font-semibold tracking-widest text-red-400 uppercase">My Role</h3>
-                <p class="mt-1">{station.role}</p>
-              </div>
-              <div>
-                <h3 class="font-mono-code text-[11px] font-semibold tracking-widest text-zinc-400 uppercase">Full Tech Stack</h3>
-                <p class="font-mono-code mt-1 text-zinc-200">{station.techStack.join(' · ')}</p>
-              </div>
-              <div>
-                <h3 class="font-mono-code text-[11px] font-semibold tracking-widest text-zinc-400 uppercase">Screenshots & Demo Status</h3>
-                <p class="mt-1 text-zinc-400">{station.screenshotsNote}</p>
-              </div>
-              {station.publicLinks.length > 0 && (
-                <div class="flex flex-wrap gap-2 pt-1">
-                  {station.publicLinks.map((lnk) => (
-                    <a
-                      href={lnk.href}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      class="rounded-full border border-white/20 px-3 py-1 text-xs font-medium text-white hover:border-red-400"
-                    >
-                      {lnk.label} ↗
-                    </a>
-                  ))}
-                </div>
-              )}
-              <div class="pt-2">
-                <a
-                  href={waUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  class="inline-flex rounded-full border border-emerald-500/45 bg-emerald-500/15 px-4 py-2 text-xs font-semibold text-emerald-200 hover:border-emerald-400"
-                >
-                  Talk to me about this →
-                </a>
-              </div>
-            </div>
           </section>
         );
       })}
@@ -561,26 +328,13 @@ function getStatusPillClass(status: StationData['status']): string {
       const canvas = document.getElementById('forge-canvas') as HTMLCanvasElement | null;
       const scrollTrack = document.getElementById('scroll-track') as HTMLElement | null;
       const scrollCue = document.getElementById('opening-scroll-cue');
-      const mapOverlay = document.getElementById('forge-map-overlay');
-      const mapBtn = document.getElementById('map-toggle-btn');
-      const mapLabel = document.getElementById('map-toggle-label');
-      const mapCloseBtn = document.getElementById('map-close-btn');
       const stepPrevBtn = document.getElementById('step-prev-btn') as HTMLButtonElement | null;
       const stepNextBtn = document.getElementById('step-next-btn') as HTMLButtonElement | null;
-      const stepperTitleBtn = document.getElementById('stepper-title-btn');
-      const detailModal = document.getElementById('station-detail-modal');
-      const detailTitle = document.getElementById('detail-modal-title');
-      const detailEyebrow = document.getElementById('detail-modal-eyebrow');
-      const detailBody = document.getElementById('detail-modal-body');
-      const detailCloseBtn = document.getElementById('detail-modal-close');
-      const contactFab = document.getElementById('contact-fab-btn');
-      const contactPopover = document.getElementById('contact-popover');
-      const contactCloseBtn = document.getElementById('contact-close-btn');
+      const stepperTitleLabel = document.getElementById('stepper-title-label');
 
       const initialHash = window.location.hash.replace('#', '');
       let currentStation: StationId = STATION_IDS.includes(initialHash) ? initialHash : 'opening';
       let currentExplodedId: StationId | null = null;
-      let currentMap = false;
 
       function syncUi() {
         const isWebGL = document.documentElement.getAttribute('data-webgl') === 'active';
@@ -598,14 +352,13 @@ function getStatusPillClass(status: StationData['status']): string {
         }
 
         if (scrollCue) {
-          scrollCue.style.opacity = currentStation === 'opening' && !currentMap ? '1' : '0';
-          scrollCue.style.pointerEvents =
-            currentStation === 'opening' && !currentMap ? 'auto' : 'none';
+          scrollCue.style.opacity = currentStation === 'opening' ? '1' : '0';
+          scrollCue.style.pointerEvents = currentStation === 'opening' ? 'auto' : 'none';
         }
 
         sections.forEach((sec) => {
           const sid = sec.dataset.station ?? '';
-          const active = sid === currentStation && !currentMap;
+          const active = sid === currentStation;
           sec.classList.toggle('is-active', active);
 
           const isExploded = active && currentExplodedId === sid;
@@ -615,32 +368,13 @@ function getStatusPillClass(status: StationData['status']): string {
           if (explodedHud) explodedHud.hidden = !isExploded;
         });
 
-        // Update stepper pill state
         const idx = Math.max(0, STATION_IDS.indexOf(currentStation));
         const meta = STATION_META[currentStation] ?? STATION_META.opening;
-        if (stepperTitleBtn) {
-          stepperTitleBtn.textContent = `${meta.num} · ${meta.title}`;
+        if (stepperTitleLabel) {
+          stepperTitleLabel.textContent = `${meta.num} · ${meta.title}`;
         }
         if (stepPrevBtn) stepPrevBtn.disabled = idx <= 0;
         if (stepNextBtn) stepNextBtn.disabled = idx >= STATION_IDS.length - 1;
-
-        if (mapOverlay) {
-          mapOverlay.hidden = !currentMap;
-          mapOverlay.querySelectorAll<HTMLElement>('[data-fly-station]').forEach((btn) => {
-            btn.classList.toggle(
-              'is-current-map-station',
-              btn.dataset.flyStation === currentStation
-            );
-          });
-        }
-        if (mapBtn && mapLabel) {
-          mapBtn.setAttribute('aria-expanded', String(currentMap));
-          mapLabel.textContent = currentMap ? 'Back to Rail' : 'Forge Map';
-        }
-      }
-
-      function closeDetailModal() {
-        if (detailModal) detailModal.hidden = true;
       }
 
       if (canvas && scrollTrack) {
@@ -659,10 +393,6 @@ function getStatusPillClass(status: StationData['status']): string {
             currentExplodedId = stationId;
             syncUi();
           },
-          onMapChange: (open) => {
-            currentMap = open;
-            syncUi();
-          },
         });
 
         syncUi();
@@ -677,69 +407,24 @@ function getStatusPillClass(status: StationData['status']): string {
 
         stepPrevBtn?.addEventListener('click', () => controller.stepStation(-1));
         stepNextBtn?.addEventListener('click', () => controller.stepStation(1));
-        stepperTitleBtn?.addEventListener('click', () => controller.setMapOpen(!currentMap));
-
-        mapBtn?.addEventListener('click', () => controller.setMapOpen(!currentMap));
-        mapCloseBtn?.addEventListener('click', () => controller.setMapOpen(false));
-        mapOverlay?.addEventListener('click', (e) => {
-          if (e.target === mapOverlay) controller.setMapOpen(false);
-        });
 
         document.querySelectorAll<HTMLElement>('[data-fly-station]').forEach((el) => {
           el.addEventListener('click', (e) => {
             const target = el.dataset.flyStation as StationId | undefined;
             if (!target) return;
             e.preventDefault();
-            closeDetailModal();
             controller.flyToStation(target);
           });
         });
 
         window.addEventListener('keydown', (e) => {
-          if (e.key === 'Escape') {
-            if (detailModal && !detailModal.hidden) {
-              closeDetailModal();
-            } else if (currentExplodedId) {
-              controller.setExploded(false);
-            } else if (currentMap) {
-              controller.setMapOpen(false);
-            } else if (contactPopover && !contactPopover.hidden) {
-              contactPopover.hidden = true;
-              contactFab?.setAttribute('aria-expanded', 'false');
-            }
+          if (e.key === 'Escape' && currentExplodedId) {
+            controller.setExploded(false);
           }
         });
 
         window.addEventListener('beforeunload', () => controller.dispose());
       }
-
-      document.querySelectorAll<HTMLElement>('[data-detail-trigger]').forEach((btn) => {
-        btn.addEventListener('click', () => {
-          const sid = btn.dataset.detailTrigger;
-          if (!sid || !detailModal || !detailBody) return;
-          const src = document.getElementById(`sr-details-${sid}`);
-          if (!src) return;
-          if (detailTitle) detailTitle.textContent = btn.dataset.detailTitle ?? '';
-          if (detailEyebrow) detailEyebrow.textContent = btn.dataset.detailEyebrow ?? '';
-          detailBody.innerHTML = src.innerHTML;
-          detailModal.hidden = false;
-        });
-      });
-
-      detailCloseBtn?.addEventListener('click', closeDetailModal);
-      detailModal?.addEventListener('click', (e) => {
-        if (e.target === detailModal) closeDetailModal();
-      });
-
-      const toggleContact = (force?: boolean) => {
-        if (!contactPopover || !contactFab) return;
-        const nextOpen = force !== undefined ? force : contactPopover.hidden;
-        contactPopover.hidden = !nextOpen;
-        contactFab.setAttribute('aria-expanded', String(nextOpen));
-      };
-
-      contactFab?.addEventListener('click', () => toggleContact());
-      contactCloseBtn?.addEventListener('click', () => toggleContact(false));
     </script>
   </body>
 </html>

@@ -200,16 +200,6 @@ html[data-webgl='active'] .station-hud-layer.is-active .glass-3d-card {
   pointer-events: auto;
 }
 
-/* Semantic full details stay in static HTML for SEO/screen readers, shown in Full Details modal or WebGL fallback */
-html[data-webgl='active'] .sr-full-details {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip: rect(0, 0, 0, 0);
-  white-space: nowrap;
-}
-
 @media (max-width: 1023px) {
   .leader-line-r::after,
   .leader-line-l::before {
@@ -258,10 +248,4 @@ html[data-webgl='fallback'] .rail-stepper-pill {
 /* Guarantee HTML [hidden] beats Tailwind utility classes like .flex/.grid/.block */
 [hidden] {
   display: none !important;
-}
-
-.is-current-map-station {
-  border-color: rgba(239, 68, 68, 0.78) !important;
-  background: rgba(220, 38, 38, 0.2) !important;
-  box-shadow: 0 0 20px -8px rgba(239, 68, 68, 0.55);
 }
