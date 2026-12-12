@@ -116,8 +116,16 @@ describe('The Forge Line — All 8 Stations & Compact 3D Glassy Cards', () => {
       const escapedName = station.name.replace(/&/g, '&amp;');
       expect(html).toContain(escapedName);
       expect(html).toContain(`id="${station.id}"`);
+      expect(html).toContain(`data-fly-station="${station.id}"`);
     }
+    expect(html).toContain('data-fly-station="opening"');
     expect(html).not.toMatch(/panel\.renderforge/i);
     expect(html).not.toMatch(/\/admin/i);
+  });
+
+  it('guarantees [hidden] overrides utility display rules in global.css', () => {
+    const cssPath = path.join(SITE_ROOT, 'src', 'styles', 'global.css');
+    const css = fs.readFileSync(cssPath, 'utf8');
+    expect(css).toMatch(/\[hidden\]\s*\{[^}]*display:\s*none\s*!important/i);
   });
 });

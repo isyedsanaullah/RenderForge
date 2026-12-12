@@ -217,7 +217,7 @@ export function initFoundryScene(
     window.innerWidth < 768 ? 54 : 46,
     window.innerWidth / Math.max(window.innerHeight, 1),
     0.1,
-    260
+    300
   );
 
   // =========================================================
@@ -479,6 +479,7 @@ export function initFoundryScene(
   let activeStation: StationId = 'opening';
   let explodedStation: StationId | null = null;
   let isMapOpen = false;
+  let activeScrollTween: gsap.core.Tween | null = null;
 
   function setExploded(exploded: boolean) {
     if (exploded && isMapOpen) {
@@ -572,20 +573,33 @@ export function initFoundryScene(
       history.replaceState(null, '', `#${id}`);
     }
 
+    activeScrollTween?.kill();
+
     if (!profile.ambientAnimation) {
       window.scrollTo({ top: targetY, behavior: 'auto' });
       railState.progress = ratio;
       railMat.uniforms.uProgress.value = ratio;
+      ScrollTrigger.update();
       updateStationFromProgress(ratio);
       return;
     }
 
     const scrollProxy = { y: window.scrollY };
-    gsap.to(scrollProxy, {
+    activeScrollTween = gsap.to(scrollProxy, {
       y: targetY,
       duration: 1.0,
       ease: 'power3.inOut',
-      onUpdate: () => window.scrollTo(0, scrollProxy.y),
+      onUpdate: () => {
+        window.scrollTo(0, scrollProxy.y);
+        ScrollTrigger.update();
+      },
+      onComplete: () => {
+        activeScrollTween = null;
+        railState.progress = ratio;
+        railMat.uniforms.uProgress.value = ratio;
+        ScrollTrigger.update();
+        updateStationFromProgress(ratio);
+      },
     });
   }
 
@@ -697,8 +711,8 @@ export function initFoundryScene(
   const railLook = new THREE.Vector3();
   const inspectPos = new THREE.Vector3();
   const inspectLook = new THREE.Vector3();
-  const mapPos = new THREE.Vector3(24, 78, -96);
-  const mapLook = new THREE.Vector3(0, -1.0, -96);
+  const mapPos = new THREE.Vector3(74, 112, -96);
+  const mapLook = new THREE.Vector3(22, -1.0, -96);
 
   const lastStationZ = ACTIVE_STATIONS[ACTIVE_STATIONS.length - 1]?.zPosition ?? -192;
 
@@ -774,6 +788,7 @@ export function initFoundryScene(
   function dispose() {
     disposed = true;
     cancelAnimationFrame(rafId);
+    activeScrollTween?.kill();
     scrollTween.scrollTrigger?.kill();
     scrollTween.kill();
     window.removeEventListener('hashchange', onHashChange);
