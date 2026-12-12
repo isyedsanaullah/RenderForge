@@ -14,7 +14,7 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const SITE_ROOT = path.resolve(__dirname, '..');
 
-describe('The Forge Line — Step 1 (Opening + KAP Station)', () => {
+describe('The Forge Line — All 8 Stations & Compact 3D Glassy Cards', () => {
   it('detects device GPU/accessibility profiles cleanly without blank screen', () => {
     expect(
       detectRenderProfile({
@@ -53,24 +53,44 @@ describe('The Forge Line — Step 1 (Opening + KAP Station)', () => {
     ).toMatchObject({ tier: 'fallback', enableWebGL: false });
   });
 
-  it('keeps opening & KAP data honest, complete, and free of admin links or unverified claims', () => {
+  it('keeps opening & all 8 project stations honest, complete, and free of admin links or unverified claims', () => {
     expect(OPENING_STATION.title).toBe('Sanaullah');
     expect(OPENING_STATION.subtitle).toBe('Full-Stack MERN Developer');
     expect(OWNER_CONTACT.whatsappNumber).toBe('923135013303');
-    expect(ACTIVE_STATIONS).toHaveLength(1);
+    expect(ACTIVE_STATIONS).toHaveLength(8);
 
-    const kap = ACTIVE_STATIONS[0]!;
-    expect(kap.id).toBe('kap');
-    expect(kap.hash).toBe('#kap');
+    const expectedIds = [
+      'kap',
+      'printq',
+      'collegeshub',
+      'itrc-workforce',
+      'uvems',
+      'gifto',
+      'nutritrack',
+      'itrc-website',
+    ];
+    expect(ACTIVE_STATIONS.map((s) => s.id)).toEqual(expectedIds);
+
+    ACTIVE_STATIONS.forEach((station, idx) => {
+      expect(station.zPosition).toBe(-24 * (idx + 1));
+      expect(station.hash).toBe(`#${station.id}`);
+      expect(station.whatItIs.length).toBeGreaterThan(15);
+      expect(station.whatItOffers).toHaveLength(3);
+      expect(station.architecture.screen.details.length).toBeGreaterThan(0);
+      expect(station.architecture.api.details.length).toBeGreaterThan(0);
+      expect(station.architecture.database.details.length).toBeGreaterThan(0);
+
+      const waUrl = buildProjectWhatsAppUrl(station.name);
+      expect(waUrl).toContain('https://wa.me/923135013303?text=');
+      expect(decodeURIComponent(waUrl)).toContain(station.name);
+    });
+
+    const kap = ACTIVE_STATIONS.find((s) => s.id === 'kap')!;
     expect(kap.status).toBe('Live in production');
     expect(kap.screenshots).toEqual([]);
-    expect(kap.architecture.screen.details.length).toBeGreaterThan(0);
-    expect(kap.architecture.api.details.length).toBeGreaterThan(0);
-    expect(kap.architecture.database.details.length).toBeGreaterThan(0);
 
-    const waUrl = buildProjectWhatsAppUrl(kap.name);
-    expect(waUrl).toContain('https://wa.me/923135013303?text=');
-    expect(decodeURIComponent(waUrl)).toContain(kap.name);
+    const printq = ACTIVE_STATIONS.find((s) => s.id === 'printq')!;
+    expect(printq.status).toBe('In development');
 
     const serialized = JSON.stringify({ OPENING_STATION, OWNER_CONTACT, ACTIVE_STATIONS });
     expect(serialized).not.toMatch(/panel\.renderforge/i);
@@ -82,7 +102,7 @@ describe('The Forge Line — Step 1 (Opening + KAP Station)', () => {
     expect(serialized).not.toContain('68+');
   });
 
-  it('builds static HTML containing real SEO text and zero forbidden admin links', () => {
+  it('builds static HTML containing real SEO text for all 8 projects and zero forbidden admin links', () => {
     const distHtmlPath = path.join(SITE_ROOT, 'dist', 'index.html');
     if (!fs.existsSync(distHtmlPath)) {
       return;
@@ -90,9 +110,13 @@ describe('The Forge Line — Step 1 (Opening + KAP Station)', () => {
     const html = fs.readFileSync(distHtmlPath, 'utf8');
     expect(html).toContain('Sanaullah');
     expect(html).toContain('Full-Stack MERN Developer');
-    expect(html).toContain('KAP Inventory &amp; POS');
-    expect(html).toContain('Separate Shop Vaults (MongoDB)');
     expect(html).toContain('923135013303');
+    expect(html).toContain('In development');
+    for (const station of ACTIVE_STATIONS) {
+      const escapedName = station.name.replace(/&/g, '&amp;');
+      expect(html).toContain(escapedName);
+      expect(html).toContain(`id="${station.id}"`);
+    }
     expect(html).not.toMatch(/panel\.renderforge/i);
     expect(html).not.toMatch(/\/admin/i);
   });

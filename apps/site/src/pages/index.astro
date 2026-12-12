@@ -5,13 +5,22 @@ import {
   OPENING_STATION,
   OWNER_CONTACT,
   buildProjectWhatsAppUrl,
+  type StationData,
 } from '../data/forge';
 
-const kap = ACTIVE_STATIONS[0]!;
-const kapWhatsAppUrl = buildProjectWhatsAppUrl(kap.name);
 const ogTitle = `${OWNER_CONTACT.name} — ${OWNER_CONTACT.title} | ${OWNER_CONTACT.brand}`;
 const ogDescription =
-  'The Forge Line: Interactive 3D foundry portfolio of Sanaullah, Full-Stack MERN Developer featuring KAP Inventory & POS.';
+  'The Forge Line: Interactive 3D foundry portfolio of Sanaullah, Full-Stack MERN Developer showcasing 8 production & engineered software systems.';
+
+function getStatusPillClass(status: StationData['status']): string {
+  if (status === 'Live in production') {
+    return 'border-emerald-500/35 bg-emerald-500/15 text-emerald-300';
+  }
+  if (status === 'In development') {
+    return 'border-amber-500/40 bg-amber-500/15 text-amber-300';
+  }
+  return 'border-sky-500/35 bg-sky-500/15 text-sky-300';
+}
 ---
 
 <!doctype html>
@@ -33,7 +42,8 @@ const ogDescription =
       (function () {
         try {
           var c = document.createElement('canvas');
-          var gl = c.getContext('webgl2') || c.getContext('webgl') || c.getContext('experimental-webgl');
+          var gl =
+            c.getContext('webgl2') || c.getContext('webgl') || c.getContext('experimental-webgl');
           if (gl) {
             document.documentElement.setAttribute('data-webgl', 'active');
           }
@@ -50,7 +60,7 @@ const ogDescription =
     <!-- Single Full-Screen 3D Foundry Canvas -->
     <canvas id="forge-canvas" aria-hidden="true"></canvas>
 
-    <!-- Minimal Floating Controls: Pull-Back Map (Top-Right) & Contact FAB (Bottom-Right) -->
+    <!-- Pull-Back Map Toggle (Top-Right) -->
     <button
       id="map-toggle-btn"
       type="button"
@@ -61,6 +71,37 @@ const ogDescription =
       <span class="inline-block h-2 w-2 rounded-full bg-red-500 shadow-[0_0_8px_#ef4444]"></span>
       <span id="map-toggle-label">Forge Map</span>
     </button>
+
+    <!-- Compact Rail Stepper Pill (Bottom-Center Desktop / Bottom-Left Mobile) -->
+    <nav
+      aria-label="Station rail stepper"
+      class="rail-stepper-pill forge-glass fixed bottom-4 left-3 z-40 inline-flex items-center gap-1 rounded-full px-1.5 py-1 sm:left-1/2 sm:bottom-6 sm:-translate-x-1/2"
+    >
+      <button
+        id="step-prev-btn"
+        type="button"
+        aria-label="Previous station"
+        class="rounded-full px-2.5 py-1 text-xs font-semibold text-zinc-300 transition hover:bg-white/10 hover:text-white disabled:opacity-30"
+      >
+        ◀
+      </button>
+      <button
+        id="stepper-title-btn"
+        type="button"
+        title="Open Forge Map"
+        class="font-mono-code max-w-[11rem] truncate px-2 py-1 text-[11px] font-medium text-zinc-200 transition hover:text-red-300 sm:max-w-[16rem]"
+      >
+        00 · {OPENING_STATION.title}
+      </button>
+      <button
+        id="step-next-btn"
+        type="button"
+        aria-label="Next station"
+        class="rounded-full px-2.5 py-1 text-xs font-semibold text-zinc-300 transition hover:bg-white/10 hover:text-white disabled:opacity-30"
+      >
+        ▶
+      </button>
+    </nav>
 
     <!-- Always-Visible Single Floating Contact Trigger -->
     <div class="fixed right-4 bottom-4 z-40 flex flex-col items-end gap-2.5 sm:right-6 sm:bottom-6">
@@ -138,24 +179,24 @@ const ogDescription =
         type="button"
         aria-expanded="false"
         aria-controls="contact-popover"
-        class="inline-flex items-center gap-2.5 rounded-full border border-red-500/55 bg-red-600 px-4 py-2.5 text-xs font-semibold tracking-wide text-white shadow-[0_0_24px_rgba(220,38,38,0.45)] transition hover:bg-red-500"
+        class="inline-flex items-center gap-2 rounded-full border border-red-500/55 bg-red-600 px-3.5 py-2 text-xs font-semibold tracking-wide text-white shadow-[0_0_24px_rgba(220,38,38,0.45)] transition hover:bg-red-500 sm:px-4 sm:py-2.5"
       >
         <span>Contact</span>
-        <span class="font-mono-code text-[11px] text-red-100">WA · Email</span>
+        <span class="font-mono-code hidden text-[11px] text-red-100 sm:inline">WA · Email</span>
       </button>
     </div>
 
-    <!-- Aerial Pull-Back Station Map Overlay -->
+    <!-- Aerial Pull-Back Station Map Overlay (All 8 Projects + Opening Shot) -->
     <div
       id="forge-map-overlay"
       hidden
-      class="pointer-events-none fixed inset-0 z-30 flex items-end justify-center p-4 pb-20 sm:items-center sm:p-8"
+      class="pointer-events-none fixed inset-0 z-30 flex items-center justify-center p-4 pb-20 sm:p-8"
     >
-      <div class="forge-glass-crimson pointer-events-auto w-full max-w-xl rounded-2xl p-5">
-        <div class="mb-3 flex items-center justify-between">
+      <div class="forge-glass-crimson pointer-events-auto max-h-[82dvh] w-full max-w-3xl overflow-y-auto rounded-2xl p-5">
+        <div class="mb-4 flex items-center justify-between border-b border-white/10 pb-3">
           <div>
             <p class="font-mono-code text-[11px] tracking-widest text-red-400 uppercase">
-              Aerial Rail Overview
+              Aerial Rail Overview · 00 – 08
             </p>
             <h2 class="font-display text-lg font-bold text-white">Select a Station to Fly</h2>
           </div>
@@ -183,37 +224,69 @@ const ogDescription =
             </div>
           </button>
 
-          <button
-            type="button"
-            data-fly-station="kap"
-            class="flex items-start gap-3 rounded-xl border border-red-500/35 bg-red-500/10 p-3 text-left transition hover:border-red-500/70 hover:bg-red-500/20"
-          >
-            <span class="font-mono-code mt-0.5 rounded bg-red-600/30 px-1.5 py-0.5 text-xs font-semibold text-red-200">
-              {kap.stationNumber}
-            </span>
-            <div>
-              <p class="font-display text-sm font-semibold text-white">{kap.name}</p>
-              <p class="text-xs text-zinc-300">{kap.status} · Separate Shop Vaults</p>
-            </div>
-          </button>
+          {ACTIVE_STATIONS.map((station) => (
+            <button
+              type="button"
+              data-fly-station={station.id}
+              class="flex items-start gap-3 rounded-xl border border-white/12 bg-white/[0.03] p-3 text-left transition hover:border-red-500/60 hover:bg-red-500/15"
+            >
+              <span class="font-mono-code mt-0.5 shrink-0 rounded bg-red-600/25 px-1.5 py-0.5 text-xs font-semibold text-red-200">
+                {station.stationNumber}
+              </span>
+              <div class="min-w-0">
+                <p class="font-display truncate text-sm font-semibold text-white">{station.name}</p>
+                <p class="truncate text-xs text-zinc-400">
+                  {station.status} · {station.techStack.slice(0, 3).join(' · ')}
+                </p>
+              </div>
+            </button>
+          ))}
         </div>
       </div>
     </div>
 
-    <!-- Scroll Track Driving GSAP ScrollTrigger Along The Forge Line -->
-    <main id="scroll-track" class="relative h-[220dvh]">
-      <!-- STATION 00: Opening Shot (Real HTML + 3D Foundry Monolith) -->
+    <!-- On-Demand Full Dossier Sheet (Populated from Semantic Station HTML) -->
+    <div
+      id="station-detail-modal"
+      hidden
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="detail-modal-title"
+      class="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm sm:p-8"
+    >
+      <div class="glass-3d-card max-h-[86dvh] w-full max-w-2xl overflow-y-auto p-6 shadow-2xl">
+        <div class="mb-4 flex items-start justify-between gap-4 border-b border-white/10 pb-3">
+          <div>
+            <p id="detail-modal-eyebrow" class="font-mono-code text-[11px] tracking-widest text-red-400 uppercase"></p>
+            <h2 id="detail-modal-title" class="font-display mt-1 text-2xl font-bold text-white"></h2>
+          </div>
+          <button
+            id="detail-modal-close"
+            type="button"
+            aria-label="Close project details"
+            class="rounded-lg border border-white/15 px-3 py-1.5 text-xs font-semibold text-zinc-300 hover:bg-white/10 hover:text-white"
+          >
+            Close ✕
+          </button>
+        </div>
+        <div id="detail-modal-body" class="space-y-4 text-xs leading-relaxed text-zinc-300"></div>
+      </div>
+    </div>
+
+    <!-- 9-Stop Scroll Track Driving GSAP ScrollTrigger Along The Crimson Rail -->
+    <main id="scroll-track" class="relative h-[900dvh]">
+      <!-- STATION 00: Opening Shot -->
       <section
         id="opening"
         data-station="opening"
         aria-label="Opening Shot: Sanaullah, Full-Stack MERN Developer"
-        class="relative mx-auto flex min-h-dvh max-w-3xl flex-col items-center justify-end px-4 pb-10"
+        class="relative mx-auto flex min-h-dvh max-w-3xl flex-col items-center justify-end px-4 pb-20 sm:pb-24"
       >
-        <div class="opening-fallback-card accent-bar-crimson spatial-vignette mb-8 w-full max-w-xl py-4">
+        <div class="opening-fallback-card glass-3d-card mb-8 w-full max-w-xl p-6">
           <p class="font-mono-code text-xs tracking-widest text-red-400 uppercase">
             Station 00 // {OPENING_STATION.railTitle}
           </p>
-          <h1 class="font-display mt-2 text-4xl font-bold tracking-tight text-white sm:text-6xl">
+          <h1 class="font-display mt-2 text-4xl font-bold tracking-tight text-white sm:text-5xl">
             {OWNER_CONTACT.name}
           </h1>
           <p class="mt-2 text-base font-medium text-zinc-300 sm:text-lg">{OWNER_CONTACT.title}</p>
@@ -221,248 +294,345 @@ const ogDescription =
 
         <div
           id="opening-scroll-cue"
-          class="station-interactive pointer-events-auto relative z-20 flex flex-col items-center gap-2 text-center"
+          class="pointer-events-auto relative z-20 flex flex-col items-center gap-2 text-center"
         >
           <a
             href="#kap"
             data-fly-station="kap"
             class="forge-glass inline-flex items-center gap-2 rounded-full px-4 py-2 text-xs font-medium text-zinc-200 transition hover:border-red-500/50 hover:text-white"
           >
-            <span>Scroll or swipe along the rail</span>
+            <span>Scroll or swipe down the rail</span>
             <span class="text-red-400">↓</span>
-            <span class="font-mono-code text-zinc-400">01 KAP</span>
+            <span class="font-mono-code text-zinc-400">01 / {ACTIVE_STATIONS.length} Stations</span>
           </a>
         </div>
       </section>
 
-      <!-- STATION 01: KAP Inventory & POS — Cardless Spatial Layout Wrapping All Around Center 3D Vaults -->
-      <section
-        id="kap"
-        data-station="kap"
-        aria-label="Station 01: KAP Inventory & POS"
-        class="station-hud-layer mx-auto max-w-7xl px-5 py-8"
-      >
-        <!-- ASSEMBLED PERIMETER HUD (4 Floating Quadrants Around Center 3D Vaults — Zero Boxes) -->
-        <div
-          id="kap-rail-hud"
-          class="spatial-vignette transition-opacity duration-300"
-        >
-          <!-- Quadrant 1: Top-Left Identity, Pitch, Role & Stack -->
-          <header class="accent-bar-crimson lg:fixed lg:top-8 lg:left-8 lg:max-w-[24rem]">
-            <div class="flex flex-wrap items-center gap-2.5">
-              <span class="font-mono-code text-xs font-semibold tracking-widest text-red-400 uppercase">
-                Station {kap.stationNumber} // Shop Vaults
-              </span>
-              <span class="font-mono-code text-[11px] font-medium text-emerald-400">
-                • {kap.status}
-              </span>
+      <!-- STATIONS 01..08: Compact 3D Glassy Blur Cards Surrounding Center 3D Models -->
+      {ACTIVE_STATIONS.map((station) => {
+        const waUrl = buildProjectWhatsAppUrl(station.name);
+        const visibleStack = station.techStack.slice(0, 5);
+        const extraStackCount = Math.max(0, station.techStack.length - visibleStack.length);
+
+        return (
+          <section
+            id={station.id}
+            data-station={station.id}
+            aria-label={`Station ${station.stationNumber}: ${station.name}`}
+            class="station-hud-layer mx-auto max-w-7xl px-4 py-8"
+          >
+            <!-- ASSEMBLED COMPACT 3D GLASSY CARDS (All Around Center Animation) -->
+            <div data-rail-hud={station.id} class="rail-hud-panel">
+              <div class="grid gap-2.5 lg:block">
+                <!-- Card 1 (Top-Left): What It Is -->
+                <header class="glass-3d-card glass-3d-left p-4 lg:fixed lg:top-8 lg:left-7 lg:w-[19.5rem] lg:p-4">
+                  <div class="flex flex-wrap items-center justify-between gap-2">
+                    <span class="font-mono-code text-[11px] font-semibold tracking-widest text-red-400 uppercase">
+                      Station {station.stationNumber} / 08
+                    </span>
+                    <span
+                      class={`font-mono-code rounded-full border px-2 py-0.5 text-[10px] font-medium ${getStatusPillClass(station.status)}`}
+                    >
+                      {station.status}
+                    </span>
+                  </div>
+                  <h2 class="font-display mt-1.5 text-xl font-bold tracking-tight text-white sm:text-2xl">
+                    {station.name}
+                  </h2>
+                  <p class="mt-2 font-mono-code text-[10px] tracking-widest text-zinc-400 uppercase">
+                    What this is
+                  </p>
+                  <p class="mt-0.5 text-xs leading-relaxed text-zinc-200">{station.whatItIs}</p>
+                </header>
+
+                <!-- Card 2 (Top-Right): What It Offers -->
+                <div class="glass-3d-card glass-3d-right p-4 lg:fixed lg:top-20 lg:right-7 lg:w-[19.5rem] lg:p-4">
+                  <p class="font-mono-code text-[10px] font-semibold tracking-widest text-red-400 uppercase">
+                    What it offers
+                  </p>
+                  <ul class="mt-2 space-y-1.5 text-xs text-zinc-200">
+                    {station.whatItOffers.map((item) => (
+                      <li class="flex items-start gap-2">
+                        <span class="mt-1 inline-block h-1.5 w-1.5 shrink-0 rounded-full bg-red-500"></span>
+                        <span>{item}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+
+                <!-- Card 3 (Bottom-Left): Core Stack -->
+                <div class="glass-3d-card glass-3d-left hidden p-4 lg:fixed lg:bottom-14 lg:left-7 lg:block lg:w-[19.5rem]">
+                  <p class="font-mono-code text-[10px] font-semibold tracking-widest text-zinc-400 uppercase">
+                    Core Stack & Build
+                  </p>
+                  <div class="mt-2 flex flex-wrap gap-1.5">
+                    {visibleStack.map((tech) => (
+                      <span class="font-mono-code rounded-md border border-white/10 bg-white/[0.04] px-2 py-0.5 text-[10px] text-zinc-200">
+                        {tech}
+                      </span>
+                    ))}
+                    {extraStackCount > 0 && (
+                      <span class="font-mono-code rounded-md border border-white/10 bg-white/[0.02] px-2 py-0.5 text-[10px] text-zinc-400">
+                        +{extraStackCount}
+                      </span>
+                    )}
+                  </div>
+                </div>
+
+                <!-- Card 4 (Bottom-Right): Actions -->
+                <div class="glass-3d-card glass-3d-right p-3.5 lg:fixed lg:right-7 lg:bottom-20 lg:w-[19.5rem] lg:p-4">
+                  <p class="font-mono-code hidden text-[10px] text-zinc-400 lg:block">
+                    Tap center 3D model or inspect layers
+                  </p>
+                  <div class="flex flex-wrap gap-2 lg:mt-2.5">
+                    <button
+                      type="button"
+                      data-explode-trigger={station.id}
+                      class="rounded-full border border-red-500/45 bg-red-600/20 px-3 py-1.5 text-xs font-semibold text-red-100 transition hover:border-red-400 hover:bg-red-600/35"
+                    >
+                      Explode 3D
+                    </button>
+                    <button
+                      type="button"
+                      data-detail-trigger={station.id}
+                      data-detail-title={station.name}
+                      data-detail-eyebrow={`Station ${station.stationNumber} · ${station.status}`}
+                      class="rounded-full border border-white/15 bg-white/[0.05] px-3 py-1.5 text-xs font-semibold text-zinc-200 transition hover:border-white/35 hover:text-white"
+                    >
+                      More Details
+                    </button>
+                    <a
+                      href={waUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      class="rounded-full border border-emerald-500/40 bg-emerald-500/10 px-3 py-1.5 text-xs font-semibold text-emerald-200 transition hover:border-emerald-400 hover:text-white"
+                    >
+                      Talk to me about this →
+                    </a>
+                  </div>
+                </div>
+              </div>
             </div>
 
-            <h2 class="font-display mt-1.5 text-3xl font-bold tracking-tight text-white sm:text-4xl">
-              {kap.name}
-            </h2>
-            <p class="mt-1.5 text-sm leading-relaxed text-zinc-200">{kap.oneLinePitch}</p>
-
-            <p class="mt-2.5 text-xs leading-relaxed text-zinc-400">
-              <strong class="font-mono-code text-zinc-300 uppercase">Role:</strong> {kap.role}
-            </p>
-
-            <p class="font-mono-code mt-2.5 text-[11px] leading-relaxed text-zinc-400">
-              {kap.techStack.join(' · ')}
-            </p>
-          </header>
-
-          <!-- Quadrant 2: Bottom-Left Problem & Solution -->
-          <div class="accent-bar-crimson mt-7 space-y-3.5 lg:fixed lg:bottom-8 lg:left-8 lg:mt-0 lg:max-w-[23rem]">
-            <div>
-              <h3 class="font-mono-code text-[11px] font-semibold tracking-widest text-red-400 uppercase">
-                Problem
-              </h3>
-              <p class="mt-1 text-xs leading-relaxed text-zinc-300">{kap.problem}</p>
-            </div>
-            <div>
-              <h3 class="font-mono-code text-[11px] font-semibold tracking-widest text-red-400 uppercase">
-                Solution
-              </h3>
-              <p class="mt-1 text-xs leading-relaxed text-zinc-300">{kap.solution}</p>
-            </div>
-          </div>
-
-          <!-- Quadrant 3: Top-Right Key Features & Demo Screenshots Notice -->
-          <div class="accent-bar-crimson mt-7 lg:accent-bar-crimson-r lg:border-l-0 lg:pl-0 lg:fixed lg:top-20 lg:right-8 lg:mt-0 lg:max-w-[23rem] lg:text-right">
-            <h3 class="font-mono-code text-[11px] font-semibold tracking-widest text-red-400 uppercase">
-              Key Features
-            </h3>
-            <ul class="mt-1.5 space-y-1.5 text-xs leading-relaxed text-zinc-300">
-              {kap.keyFeatures.map((feat) => (
-                <li>{feat}</li>
-              ))}
-            </ul>
-
-            <div class="mt-4">
-              <h3 class="font-mono-code text-[11px] font-semibold tracking-widest text-zinc-400 uppercase">
-                Screenshots (Demo Data)
-              </h3>
-              <p class="mt-1 text-[11px] leading-relaxed text-zinc-400">{kap.screenshotsNote}</p>
-            </div>
-          </div>
-
-          <!-- Quadrant 4: Bottom-Right Actions (Tap hint, Explode Layers, Talk to me) -->
-          <div class="mt-7 flex flex-col items-start gap-2.5 lg:fixed lg:right-8 lg:bottom-20 lg:mt-0 lg:max-w-[22rem] lg:items-end lg:text-right">
-            <p class="font-mono-code text-[11px] text-zinc-400">
-              Tap the 3D vaults or explode layers to inspect architecture
-            </p>
-            <div class="flex flex-wrap gap-2.5 lg:justify-end">
-              <button
-                id="kap-explode-btn"
-                type="button"
-                class="forge-glass-crimson rounded-full px-4 py-2 text-xs font-semibold text-red-100 transition hover:border-red-400 hover:text-white"
-              >
-                Explode Layers
-              </button>
-              <a
-                href={kapWhatsAppUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                class="forge-glass rounded-full border-emerald-500/40 px-4 py-2 text-xs font-semibold text-emerald-200 transition hover:border-emerald-400 hover:text-white"
-              >
-                Talk to me about this →
-              </a>
-            </div>
-          </div>
-        </div>
-
-        <!-- EXPLODED SPATIAL CALLOUTS (Surround Center 3D Screen / API / DB Layers with Hairlines) -->
-        <aside
-          id="kap-exploded-layers"
-          hidden
-          aria-label="KAP Exploded Architecture Layers"
-          class="spatial-vignette mt-8 space-y-5 border-t border-white/10 pt-6 lg:mt-0 lg:space-y-0 lg:border-t-0 lg:pt-0"
-        >
-          <!-- Top-Left: Screen Layer -->
-          <article class="accent-bar-crimson leader-line-r lg:fixed lg:top-20 lg:left-8 lg:max-w-[22rem]">
-            <p class="font-mono-code text-[11px] font-semibold tracking-widest text-red-400 uppercase">
-              01 / Screen Layer
-            </p>
-            <h3 class="font-display mt-1 text-base font-bold text-white">
-              {kap.architecture.screen.layerName}
-            </h3>
-            <p class="mt-1 text-xs text-zinc-300">{kap.architecture.screen.summary}</p>
-            <ul class="mt-1.5 space-y-1 text-xs text-zinc-400">
-              {kap.architecture.screen.details.map((item) => (
-                <li>• {item}</li>
-              ))}
-            </ul>
-          </article>
-
-          <!-- Mid-Right: API Layer -->
-          <article class="accent-bar-crimson leader-line-l lg:accent-bar-crimson-r lg:border-l-0 lg:pl-0 lg:fixed lg:top-[39%] lg:right-8 lg:max-w-[22rem] lg:text-right">
-            <p class="font-mono-code text-[11px] font-semibold tracking-widest text-amber-400 uppercase">
-              02 / API Layer
-            </p>
-            <h3 class="font-display mt-1 text-base font-bold text-white">
-              {kap.architecture.api.layerName}
-            </h3>
-            <p class="mt-1 text-xs text-zinc-300">{kap.architecture.api.summary}</p>
-            <ul class="mt-1.5 space-y-1 text-xs text-zinc-400">
-              {kap.architecture.api.details.map((item) => (
-                <li>{item}</li>
-              ))}
-            </ul>
-          </article>
-
-          <!-- Bottom-Left: Database Layer -->
-          <article class="accent-bar-crimson leader-line-r lg:fixed lg:bottom-10 lg:left-8 lg:max-w-[22rem]">
-            <p class="font-mono-code text-[11px] font-semibold tracking-widest text-red-400 uppercase">
-              03 / Database Layer
-            </p>
-            <h3 class="font-display mt-1 text-base font-bold text-white">
-              {kap.architecture.database.layerName}
-            </h3>
-            <p class="mt-1 text-xs text-zinc-300">{kap.architecture.database.summary}</p>
-            <ul class="mt-1.5 space-y-1 text-xs text-zinc-400">
-              {kap.architecture.database.details.map((item) => (
-                <li>• {item}</li>
-              ))}
-            </ul>
-          </article>
-
-          <!-- Bottom-Center Controls (Exploded mode) -->
-          <div class="flex flex-wrap items-center gap-2.5 lg:fixed lg:bottom-8 lg:left-1/2 lg:-translate-x-1/2">
-            <button
-              id="kap-collapse-btn"
-              type="button"
-              class="forge-glass-crimson rounded-full px-4 py-2 text-xs font-semibold text-zinc-100 transition hover:border-red-400"
+            <!-- EXPLODED 3-LAYER GLASSY CALLOUTS (Shown When Object Exploded) -->
+            <aside
+              data-exploded-hud={station.id}
+              hidden
+              aria-label={`${station.name} Exploded Architecture`}
+              class="mt-4 space-y-2.5 lg:mt-0 lg:space-y-0"
             >
-              Collapse (Esc) ✕
-            </button>
-            <a
-              href={kapWhatsAppUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              class="forge-glass rounded-full border-emerald-500/40 px-4 py-2 text-xs font-semibold text-emerald-200 transition hover:border-emerald-400"
-            >
-              Talk to me about this →
-            </a>
-          </div>
-        </aside>
-      </section>
+              <article class="glass-3d-card glass-3d-left leader-line-r p-4 lg:fixed lg:top-16 lg:left-7 lg:w-[20rem]">
+                <p class="font-mono-code text-[10px] font-semibold tracking-widest text-red-400 uppercase">
+                  01 / Screen Layer
+                </p>
+                <h3 class="font-display mt-1 text-sm font-bold text-white">
+                  {station.architecture.screen.layerName}
+                </h3>
+                <p class="mt-1 text-xs text-zinc-300">{station.architecture.screen.summary}</p>
+                <ul class="mt-1.5 hidden space-y-1 text-[11px] text-zinc-400 sm:block">
+                  {station.architecture.screen.details.slice(0, 2).map((item) => (
+                    <li>• {item}</li>
+                  ))}
+                </ul>
+              </article>
+
+              <article class="glass-3d-card glass-3d-right leader-line-l p-4 lg:fixed lg:top-[38%] lg:right-7 lg:w-[20rem]">
+                <p class="font-mono-code text-[10px] font-semibold tracking-widest text-amber-400 uppercase">
+                  02 / API Layer
+                </p>
+                <h3 class="font-display mt-1 text-sm font-bold text-white">
+                  {station.architecture.api.layerName}
+                </h3>
+                <p class="mt-1 text-xs text-zinc-300">{station.architecture.api.summary}</p>
+                <ul class="mt-1.5 hidden space-y-1 text-[11px] text-zinc-400 sm:block">
+                  {station.architecture.api.details.slice(0, 2).map((item) => (
+                    <li>• {item}</li>
+                  ))}
+                </ul>
+              </article>
+
+              <article class="glass-3d-card glass-3d-left leader-line-r p-4 lg:fixed lg:bottom-16 lg:left-7 lg:w-[20rem]">
+                <p class="font-mono-code text-[10px] font-semibold tracking-widest text-red-400 uppercase">
+                  03 / Database Layer
+                </p>
+                <h3 class="font-display mt-1 text-sm font-bold text-white">
+                  {station.architecture.database.layerName}
+                </h3>
+                <p class="mt-1 text-xs text-zinc-300">{station.architecture.database.summary}</p>
+                <ul class="mt-1.5 hidden space-y-1 text-[11px] text-zinc-400 sm:block">
+                  {station.architecture.database.details.slice(0, 2).map((item) => (
+                    <li>• {item}</li>
+                  ))}
+                </ul>
+              </article>
+
+              <div class="flex flex-wrap items-center gap-2 lg:fixed lg:bottom-20 lg:left-1/2 lg:-translate-x-1/2">
+                <button
+                  type="button"
+                  data-collapse-trigger={station.id}
+                  class="forge-glass-crimson rounded-full px-4 py-1.5 text-xs font-semibold text-zinc-100 transition hover:border-red-400"
+                >
+                  Collapse (Esc) ✕
+                </button>
+                <a
+                  href={waUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="forge-glass rounded-full border-emerald-500/40 px-4 py-1.5 text-xs font-semibold text-emerald-200 transition hover:border-emerald-400"
+                >
+                  Talk to me about this →
+                </a>
+              </div>
+            </aside>
+
+            <!-- REAL SEMANTIC HTML DOSSIER (SEO + Screen Readers + Fallback + More Details Modal) -->
+            <div id={`sr-details-${station.id}`} class="sr-full-details glass-3d-card mt-4 p-5 space-y-3 text-xs text-zinc-300">
+              <p class="text-sm font-medium text-white">{station.oneLinePitch}</p>
+              <div>
+                <h3 class="font-mono-code text-[11px] font-semibold tracking-widest text-red-400 uppercase">Problem</h3>
+                <p class="mt-1">{station.problem}</p>
+              </div>
+              <div>
+                <h3 class="font-mono-code text-[11px] font-semibold tracking-widest text-red-400 uppercase">Solution</h3>
+                <p class="mt-1">{station.solution}</p>
+              </div>
+              <div>
+                <h3 class="font-mono-code text-[11px] font-semibold tracking-widest text-red-400 uppercase">Key Features</h3>
+                <ul class="mt-1 list-disc space-y-1 pl-4">
+                  {station.keyFeatures.map((feat) => (
+                    <li>{feat}</li>
+                  ))}
+                </ul>
+              </div>
+              <div>
+                <h3 class="font-mono-code text-[11px] font-semibold tracking-widest text-red-400 uppercase">My Role</h3>
+                <p class="mt-1">{station.role}</p>
+              </div>
+              <div>
+                <h3 class="font-mono-code text-[11px] font-semibold tracking-widest text-zinc-400 uppercase">Full Tech Stack</h3>
+                <p class="font-mono-code mt-1 text-zinc-200">{station.techStack.join(' · ')}</p>
+              </div>
+              <div>
+                <h3 class="font-mono-code text-[11px] font-semibold tracking-widest text-zinc-400 uppercase">Screenshots & Demo Status</h3>
+                <p class="mt-1 text-zinc-400">{station.screenshotsNote}</p>
+              </div>
+              {station.publicLinks.length > 0 && (
+                <div class="flex flex-wrap gap-2 pt-1">
+                  {station.publicLinks.map((lnk) => (
+                    <a
+                      href={lnk.href}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      class="rounded-full border border-white/20 px-3 py-1 text-xs font-medium text-white hover:border-red-400"
+                    >
+                      {lnk.label} ↗
+                    </a>
+                  ))}
+                </div>
+              )}
+              <div class="pt-2">
+                <a
+                  href={waUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="inline-flex rounded-full border border-emerald-500/45 bg-emerald-500/15 px-4 py-2 text-xs font-semibold text-emerald-200 hover:border-emerald-400"
+                >
+                  Talk to me about this →
+                </a>
+              </div>
+            </div>
+          </section>
+        );
+      })}
     </main>
 
     <script>
+      import { ACTIVE_STATIONS, OPENING_STATION } from '../data/forge';
       import { initFoundryScene, type StationId } from '../engine/foundryScene';
+
+      const STATION_META: Record<string, { num: string; title: string }> = {
+        opening: { num: OPENING_STATION.stationNumber, title: OPENING_STATION.title },
+        ...Object.fromEntries(
+          ACTIVE_STATIONS.map((s) => [s.id, { num: s.stationNumber, title: s.name }])
+        ),
+      };
+      const STATION_IDS = ['opening', ...ACTIVE_STATIONS.map((s) => s.id)];
 
       const canvas = document.getElementById('forge-canvas') as HTMLCanvasElement | null;
       const scrollTrack = document.getElementById('scroll-track') as HTMLElement | null;
       const scrollCue = document.getElementById('opening-scroll-cue');
-      const kapHud = document.getElementById('kap-rail-hud');
-      const kapExplodedAside = document.getElementById('kap-exploded-layers');
       const mapOverlay = document.getElementById('forge-map-overlay');
       const mapBtn = document.getElementById('map-toggle-btn');
       const mapLabel = document.getElementById('map-toggle-label');
       const mapCloseBtn = document.getElementById('map-close-btn');
+      const stepPrevBtn = document.getElementById('step-prev-btn') as HTMLButtonElement | null;
+      const stepNextBtn = document.getElementById('step-next-btn') as HTMLButtonElement | null;
+      const stepperTitleBtn = document.getElementById('stepper-title-btn');
+      const detailModal = document.getElementById('station-detail-modal');
+      const detailTitle = document.getElementById('detail-modal-title');
+      const detailEyebrow = document.getElementById('detail-modal-eyebrow');
+      const detailBody = document.getElementById('detail-modal-body');
+      const detailCloseBtn = document.getElementById('detail-modal-close');
       const contactFab = document.getElementById('contact-fab-btn');
       const contactPopover = document.getElementById('contact-popover');
       const contactCloseBtn = document.getElementById('contact-close-btn');
 
-      let currentStation: StationId = window.location.hash === '#kap' ? 'kap' : 'opening';
-      let currentExploded = false;
+      const initialHash = window.location.hash.replace('#', '');
+      let currentStation: StationId = STATION_IDS.includes(initialHash) ? initialHash : 'opening';
+      let currentExplodedId: StationId | null = null;
       let currentMap = false;
 
       function syncUi() {
         const isWebGL = document.documentElement.getAttribute('data-webgl') === 'active';
+        const sections = document.querySelectorAll<HTMLElement>('.station-hud-layer');
+
         if (!isWebGL) {
-          if (kapHud) kapHud.hidden = false;
-          if (kapExplodedAside) kapExplodedAside.hidden = false;
+          sections.forEach((sec) => {
+            sec.classList.add('is-active');
+            const railHud = sec.querySelector<HTMLElement>('[data-rail-hud]');
+            const explodedHud = sec.querySelector<HTMLElement>('[data-exploded-hud]');
+            if (railHud) railHud.hidden = false;
+            if (explodedHud) explodedHud.hidden = false;
+          });
           return;
         }
 
         if (scrollCue) {
           scrollCue.style.opacity = currentStation === 'opening' && !currentMap ? '1' : '0';
-          scrollCue.style.pointerEvents = currentStation === 'opening' && !currentMap ? 'auto' : 'none';
+          scrollCue.style.pointerEvents =
+            currentStation === 'opening' && !currentMap ? 'auto' : 'none';
         }
 
-        const isMobileViewport = window.innerWidth < 1024;
-        if (kapHud) {
-          const showHud = isMobileViewport
-            ? !currentExploded && !currentMap
-            : currentStation === 'kap' && !currentExploded && !currentMap;
-          kapHud.style.opacity = showHud ? '1' : '0';
-          kapHud.style.pointerEvents = showHud ? 'auto' : 'none';
-          kapHud.hidden = isMobileViewport && currentExploded;
-        }
+        sections.forEach((sec) => {
+          const sid = sec.dataset.station ?? '';
+          const active = sid === currentStation && !currentMap;
+          sec.classList.toggle('is-active', active);
 
-        if (kapExplodedAside) {
-          kapExplodedAside.hidden = !(currentExploded && !currentMap);
-        }
+          const isExploded = active && currentExplodedId === sid;
+          const railHud = sec.querySelector<HTMLElement>('[data-rail-hud]');
+          const explodedHud = sec.querySelector<HTMLElement>('[data-exploded-hud]');
+          if (railHud) railHud.hidden = !active || isExploded;
+          if (explodedHud) explodedHud.hidden = !isExploded;
+        });
 
-        if (mapOverlay) {
-          mapOverlay.hidden = !currentMap;
+        // Update stepper pill state
+        const idx = Math.max(0, STATION_IDS.indexOf(currentStation));
+        const meta = STATION_META[currentStation] ?? STATION_META.opening;
+        if (stepperTitleBtn) {
+          stepperTitleBtn.textContent = `${meta.num} · ${meta.title}`;
         }
+        if (stepPrevBtn) stepPrevBtn.disabled = idx <= 0;
+        if (stepNextBtn) stepNextBtn.disabled = idx >= STATION_IDS.length - 1;
+
+        if (mapOverlay) mapOverlay.hidden = !currentMap;
         if (mapBtn && mapLabel) {
           mapBtn.setAttribute('aria-expanded', String(currentMap));
           mapLabel.textContent = currentMap ? 'Back to Rail' : 'Forge Map';
         }
+      }
+
+      function closeDetailModal() {
+        if (detailModal) detailModal.hidden = true;
       }
 
       if (canvas && scrollTrack) {
@@ -475,13 +645,10 @@ const ogDescription =
           },
           onStationChange: (station) => {
             currentStation = station;
-            if (window.location.hash !== `#${station}`) {
-              history.replaceState(null, '', `#${station}`);
-            }
             syncUi();
           },
           onExplodedChange: (stationId) => {
-            currentExploded = stationId === 'kap';
+            currentExplodedId = stationId;
             syncUi();
           },
           onMapChange: (open) => {
@@ -493,32 +660,35 @@ const ogDescription =
         syncUi();
         window.addEventListener('resize', syncUi);
 
-        document.getElementById('kap-explode-btn')?.addEventListener('click', () => {
-          controller.setExploded(true);
+        document.querySelectorAll<HTMLElement>('[data-explode-trigger]').forEach((btn) => {
+          btn.addEventListener('click', () => controller.setExploded(true));
         });
-        document.getElementById('kap-collapse-btn')?.addEventListener('click', () => {
-          controller.setExploded(false);
+        document.querySelectorAll<HTMLElement>('[data-collapse-trigger]').forEach((btn) => {
+          btn.addEventListener('click', () => controller.setExploded(false));
         });
 
-        mapBtn?.addEventListener('click', () => {
-          controller.setMapOpen(!currentMap);
-        });
-        mapCloseBtn?.addEventListener('click', () => {
-          controller.setMapOpen(false);
-        });
+        stepPrevBtn?.addEventListener('click', () => controller.stepStation(-1));
+        stepNextBtn?.addEventListener('click', () => controller.stepStation(1));
+        stepperTitleBtn?.addEventListener('click', () => controller.setMapOpen(!currentMap));
+
+        mapBtn?.addEventListener('click', () => controller.setMapOpen(!currentMap));
+        mapCloseBtn?.addEventListener('click', () => controller.setMapOpen(false));
 
         document.querySelectorAll<HTMLElement>('[data-fly-station]').forEach((el) => {
           el.addEventListener('click', (e) => {
             const target = el.dataset.flyStation as StationId | undefined;
             if (!target) return;
             e.preventDefault();
+            closeDetailModal();
             controller.flyToStation(target);
           });
         });
 
         window.addEventListener('keydown', (e) => {
           if (e.key === 'Escape') {
-            if (currentExploded) {
+            if (detailModal && !detailModal.hidden) {
+              closeDetailModal();
+            } else if (currentExplodedId) {
               controller.setExploded(false);
             } else if (currentMap) {
               controller.setMapOpen(false);
@@ -531,6 +701,24 @@ const ogDescription =
 
         window.addEventListener('beforeunload', () => controller.dispose());
       }
+
+      document.querySelectorAll<HTMLElement>('[data-detail-trigger]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const sid = btn.dataset.detailTrigger;
+          if (!sid || !detailModal || !detailBody) return;
+          const src = document.getElementById(`sr-details-${sid}`);
+          if (!src) return;
+          if (detailTitle) detailTitle.textContent = btn.dataset.detailTitle ?? '';
+          if (detailEyebrow) detailEyebrow.textContent = btn.dataset.detailEyebrow ?? '';
+          detailBody.innerHTML = src.innerHTML;
+          detailModal.hidden = false;
+        });
+      });
+
+      detailCloseBtn?.addEventListener('click', closeDetailModal);
+      detailModal?.addEventListener('click', (e) => {
+        if (e.target === detailModal) closeDetailModal();
+      });
 
       const toggleContact = (force?: boolean) => {
         if (!contactPopover || !contactFab) return;
