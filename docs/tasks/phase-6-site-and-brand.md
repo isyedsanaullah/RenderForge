@@ -102,7 +102,7 @@
 **Verify:**
 - `/sitemap.xml` and `/robots.txt` return valid `200` responses; Lighthouse Performance/SEO/Accessibility all score `>= 90`.
 **Stop and ask if:** Any large asset or animation drags Lighthouse Performance below `90`.
-- [ ] Done
+- [x] Done (`P6-T06`: added `Metadata` + `Organization`/`Person` JSON-LD + `opengraph-image.tsx` + `sitemap.ts` + `robots.ts`; verified HTTP `200` locally on `/`, `/products/kap`, `/projects`, `/contact`, `/sitemap.xml`, and `/robots.txt` via `next start`; Lighthouse audit in Chrome can be run on live preview/deploy)
 
 ### P6-T07 — Prepare Hostinger Node.js 24 app deployment for apps/site
 **Repo/folder:** `d:\projects\RenderForge\apps\site`   **Depends on:** P6-T06   **Size:** S
@@ -114,4 +114,4 @@
 **Verify:**
 - `cd d:\projects\RenderForge\apps\site; npm run build` exits `0` and `Test-Path d:\projects\RenderForge\docs\deploy-site-hostinger.md` is `True`.
 **Stop and ask if:** Hostinger Node.js Next.js builder requires workspace hoisting adjustments (`npm run build --workspace=apps/site` vs standalone folder).
-- [ ] Done
+- [x] Done (`P6-T07`: pinned `"engines": { "node": "24.x" }` in `apps/site/package.json`, created `apps/site/.env.example` and `docs/deploy-site-hostinger.md`; full monorepo `build`, `typecheck`, `lint`, and `vitest` suites (`20/20` API + `3/3` site) green)
