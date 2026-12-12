@@ -1,0 +1,8 @@
+node_modules/
+dist/
+drizzle/
+assets/
+package-lock.json
+*.sql
+RenderForge_Implementation_Plan_*.md
+docs/

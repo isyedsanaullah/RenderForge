@@ -22,7 +22,7 @@
 **Verify:**
 - `cd d:\projects\RenderForge; npm run lint --if-present; Get-ChildItem assets\logo-src\*.jpeg | Measure-Object` → 4 JPEGs present and workspace tooling runs cleanly.
 **Stop and ask if:** Any existing filename conflicts or workspace resolution fails on Windows.
-- [ ] Done
+- [x] Done (`P3-T01`: moved 4 JPEGs to `assets/logo-src/`, added `package.json` workspaces + `tsconfig.base.json` + `eslint.config.mjs` + `.prettierrc` + `.editorconfig` + placeholder dirs, installed root devDependencies, verified `npm run lint` passes and `JPEG_COUNT=4`)
 
 ### P3-T02 — Set up local PostgreSQL 18.4 dev & test databases
 **Repo/folder:** `d:\projects\RenderForge`   **Depends on:** P3-T01   **Size:** S
