@@ -1,5 +1,4 @@
-import type { RenderForgeDb } from '@renderforge/db';
-import { insertAuditLog } from './repo.js';
+import { insertAuditLog, type AuditDb } from './repo.js';
 import type { AuditAction, AuditActor } from './schema.js';
 
 const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -14,7 +13,7 @@ export interface RecordAuditInput {
   requestId?: string | null;
 }
 
-export async function recordAudit(db: RenderForgeDb, input: RecordAuditInput): Promise<void> {
+export async function recordAudit(db: AuditDb, input: RecordAuditInput): Promise<void> {
   const safeRequestId =
     input.requestId && UUID_REGEX.test(input.requestId) ? input.requestId : null;
 

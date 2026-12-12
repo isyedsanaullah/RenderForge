@@ -16,6 +16,8 @@ import { LoginSlowdownTracker } from './modules/auth/slowdown.js';
 import { registerPlanRoutes } from './modules/plans/routes.js';
 import { registerShopRoutes } from './modules/shops/routes.js';
 import { registerUploadRoutes } from './modules/uploads/routes.js';
+import { registerBillingRoutes } from './modules/billing/routes.js';
+import { registerDashboardRoutes } from './modules/dashboard/routes.js';
 
 export interface BuildAppOptions {
   env?: AppEnv;
@@ -93,6 +95,8 @@ export async function buildApp(opts: BuildAppOptions = {}) {
   registerPlanRoutes(app);
   registerUploadRoutes(app);
   registerShopRoutes(app);
+  registerBillingRoutes(app);
+  registerDashboardRoutes(app);
 
   await registerStaticUi(baseApp, opts.panelDistDir);
 

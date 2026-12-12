@@ -211,7 +211,7 @@
 **Verify:**
 - Tests verify sequential `RF-2026-00001` numbering, duplicate `(method, reference)` rejection when not voided, re-entry allowed after void, `paid_until` rollback on void, and dashboard `"not_connected"` status when PrintQ env is unset.
 **Stop and ask if:** `Asia/Karachi` month boundary queries behave inconsistently under Postgres timezone config.
-- [ ] Done
+- [x] Done (`P4-T14`: implemented transactional `modules/billing/` (`RF-YYYY-NNNNN` `invoice_seq`, `payments_reference_uniq` enforcement, voiding with `paid_until` rollback & audit rows) and `modules/dashboard/routes.ts` (`GET /api/dashboard` with PKT totals + `60s` cached product health + `not_connected` PrintQ state, `GET /api/printq/agents`); `billing-and-dashboard.test.ts` + full suite `24/24` pass)
 
 ### P4-T15 — Build POST /api/cron/auto-suspend endpoint (for hPanel Cron, off by default)
 **Repo/folder:** `d:\projects\RenderForge\apps\api`   **Depends on:** P4-T14   **Size:** S

@@ -37,6 +37,7 @@ export async function truncateTestTables(): Promise<void> {
   const { sql } = createDbClient(TEST_ADMIN_TRUNCATE_URL, { max: 1 });
   try {
     await sql`TRUNCATE TABLE audit_logs, payments, shops, plans, admin_sessions, admin_recovery_codes, admin_users RESTART IDENTITY CASCADE`;
+    await sql`ALTER SEQUENCE invoice_seq RESTART WITH 1`;
   } finally {
     await sql.end();
   }

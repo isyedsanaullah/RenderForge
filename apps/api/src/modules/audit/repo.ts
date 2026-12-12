@@ -23,7 +23,9 @@ export interface AuditLogRow {
   createdAt: Date;
 }
 
-export async function insertAuditLog(db: RenderForgeDb, entry: InsertAuditEntry): Promise<void> {
+export type AuditDb = Pick<RenderForgeDb, 'insert'>;
+
+export async function insertAuditLog(db: AuditDb, entry: InsertAuditEntry): Promise<void> {
   await db.insert(auditLogs).values({
     actor: entry.actor,
     adminId: entry.adminId ?? null,
