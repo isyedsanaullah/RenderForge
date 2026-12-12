@@ -34,15 +34,6 @@ export function DashboardPage() {
   );
 }
 
-export function ShopsPage() {
-  return (
-    <SectionCard
-      title="Shops"
-      description="Multi-tenant KAP and PrintQ shop onboarding (CNIC, phone, logo upload, Atlas connection) ships in Phase 4."
-    />
-  );
-}
-
 export function BillingPage() {
   return (
     <SectionCard

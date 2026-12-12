@@ -252,7 +252,7 @@
 **Verify:**
 - `cd d:\projects\RenderForge\apps\panel; npm run build` passes; manually upload a logo, create a shop, reveal CNIC with TOTP, verify protected shop hides reset button, and test Retry.
 **Stop and ask if:** Any backend field name differs between `shops/schema.ts` and UI form schemas.
-- [ ] Done
+- [x] Done (`P4-T17`: built `ShopsPage` (`/shops` filters, logo thumbnails, masked CNIC, WhatsApp links, Retry sync modal), `NewShopPage` (`/shops/new` required Name/CNIC/Phone/Email/Logo upload + 1-time temp password welcome modal), and `ShopDetailPage` (`/shops/:id` fresh-TOTP Reveal CNIC w/ 60s auto-hide, protected status `confirmName`, reset-password hidden when `isProtected`); `vite build`, `typecheck`, `lint` green)
 
 ### P4-T18 — Build Panel UI: Plans, Billing modals, Printable Receipt, WhatsApp Reminder
 **Repo/folder:** `d:\projects\RenderForge\apps\panel`   **Depends on:** P4-T14, P4-T17   **Size:** L

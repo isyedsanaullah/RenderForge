@@ -6,13 +6,15 @@ import { ShellLayout } from './components/ShellLayout';
 import { apiFetch, registerApiHandlers } from './lib/api';
 import { AuditPage } from './pages/AuditPage';
 import { LoginPage } from './pages/LoginPage';
+import { NewShopPage } from './pages/NewShopPage';
 import {
   BillingPage,
   DashboardPage,
   PlansPage,
   PrintQAgentsPage,
-  ShopsPage,
 } from './pages/PlaceholderPages';
+import { ShopDetailPage } from './pages/ShopDetailPage';
+import { ShopsPage } from './pages/ShopsPage';
 import { TwoFactorPage } from './pages/TwoFactorPage';
 
 interface MeResponse {
@@ -74,6 +76,8 @@ function RouterWithInterceptor() {
         <Route element={<ProtectedShell />}>
           <Route index element={<DashboardPage />} />
           <Route path="shops" element={<ShopsPage />} />
+          <Route path="shops/new" element={<NewShopPage />} />
+          <Route path="shops/:id" element={<ShopDetailPage />} />
           <Route path="billing" element={<BillingPage />} />
           <Route path="plans" element={<PlansPage />} />
           <Route path="printq-agents" element={<PrintQAgentsPage />} />
