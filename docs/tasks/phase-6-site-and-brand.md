@@ -43,7 +43,7 @@
 **Verify:**
 - `node scripts/brand-export.mjs` exits `0`; all 4 icon files exist and are valid images.
 **Stop and ask if:** `png-to-ico` fails on Node 24 ESM (use sharp buffers or compatible ICO generator package).
-- [ ] Done
+- [x] Done (`P6-T02`: added `scripts/brand-export.mjs` using `sharp` + pure-Node multi-size PNG-in-ICO builder generating `favicon.ico` (`2401 B`), `apple-icon.png` (`3769 B`), `icon-192.png` (`4062 B`), `icon-512.png` (`16221 B`), plus Next.js `opengraph-image.tsx` (`1200x630`))
 
 ### P6-T03 — Scaffold Next.js 16 apps/site and migrate Portfolio content to content/site.ts
 **Repo/folder:** `d:\projects\RenderForge\apps\site`   **Depends on:** P6-T01   **Size:** M
@@ -60,7 +60,7 @@
 **Verify:**
 - `cd d:\projects\RenderForge\apps\site; npm run typecheck` → passes with zero errors and zero DB imports.
 **Stop and ask if:** Any skill or project summary needs updated copy from the user.
-- [ ] Done
+- [x] Done (`P6-T03`: scaffolded `@renderforge/site` Next.js 16 + React 19 + Tailwind CSS v4 + Google Fonts (`Space_Grotesk`, `Inter`, `JetBrains_Mono`) + JSON-LD + `src/content/site.ts` (Sanaullah profile, GitHub `isyedsanaullah`, LinkedIn `#`, 4 services, migrated skills, 2 flagship products, 8 project case studies); `typecheck` & `lint` pass with zero DB imports)
 
 ### P6-T04 — Build public portfolio pages (/, /products/[slug], /projects, /projects/[slug], /contact)
 **Repo/folder:** `d:\projects\RenderForge\apps\site`   **Depends on:** P6-T02, P6-T03   **Size:** L

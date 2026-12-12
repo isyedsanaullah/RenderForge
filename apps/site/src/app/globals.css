@@ -1,0 +1,35 @@
+@import "tailwindcss";
+
+:root {
+  --rf-crimson: #cf0e21;
+  --rf-crimson-hover: #e6192e;
+  --rf-obsidian: #050507;
+  --rf-surface: #0e0e12;
+  --rf-border: #1f1f26;
+  --rf-muted: #a1a1aa;
+  --rf-light: #fafafa;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  background-color: var(--rf-obsidian);
+  color: var(--rf-light);
+  font-family: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+}
+
+h1,
+h2,
+h3,
+h4,
+.font-display {
+  font-family: var(--font-space-grotesk), ui-sans-serif, system-ui, sans-serif;
+}
+
+code,
+pre,
+.font-mono {
+  font-family: var(--font-jetbrains-mono), ui-monospace, monospace;
+}
