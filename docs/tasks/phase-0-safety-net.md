@@ -42,7 +42,8 @@ Verified `node v24.13.1`, `git 2.53.0.windows.1`, `mongodump 100.20.1`, `mongosh
 **Verify:**
 - `git tag; git log --oneline -n 2; git ls-files | Select-String '\.env'` → shows `live-baseline`, 2 commits, and only `.env.example`.
 **Stop and ask if:** Hostinger download fails, or any `.env` file appears in `git ls-files`.
-- [ ] Done
+- [x] Done
+Verified `KAP-Software/backend` (`kap-new-backend.git` @ `dba1352`) and `KAP-Software/client` (`kap-frontend.git` @ `2f79fc6`) match live `kapi.itrcpak.com` & `kap.itrcpak.com` directly; both tagged `live-baseline`, `.nvmrc=24` added, `.gitignore` hardened, zero secret `.env` tracked. (Code zip skipped per user "work without backup".)
 
 ### P0-T03 — Initialize private Git for Printing-Software, Portfolio, and RenderForge
 **Repo/folder:** `d:\projects\Printing-Software`, `d:\projects\Portfolio`, `d:\projects\RenderForge`   **Depends on:** P0-T01   **Size:** S
@@ -55,7 +56,8 @@ Verified `node v24.13.1`, `git 2.53.0.windows.1`, `mongodump 100.20.1`, `mongosh
 **Verify:**
 - `foreach ($r in 'Printing-Software','Portfolio','RenderForge') { cd "d:\projects\$r"; git status --short; git log --oneline -n 1; git ls-files | Select-String '\.env$' }` → clean working tree, 1 commit each, zero `.env` files tracked.
 **Stop and ask if:** Any `.env` or credential file is tracked, or the user wants a different branch/remote structure.
-- [ ] Done
+- [x] Done
+Initialized `Printing-Software` (`c438138`), `Portfolio` (`ebb5113`), and `RenderForge` (`7f49f8c`) on `main` with `.nvmrc=24` and safe `.gitignore`; `git ls-files` verified zero `.env` secrets tracked. (Remote push deferred until private repo URLs provided.)
 
 ### P0-T03b — Swap local KAP .env to dev values (save live .env outside repos)
 **Repo/folder:** `d:\projects\KAP-Software`, `D:\secrets\kap\`   **Depends on:** P0-T02, P0-T03   **Size:** S
@@ -73,7 +75,8 @@ Verified `node v24.13.1`, `git 2.53.0.windows.1`, `mongodump 100.20.1`, `mongosh
 **Verify:**
 - `Select-String -Path d:\projects\KAP-Software\backend\.env -Pattern 'mongodb\.net|mongodb\+srv'` → returns zero matches; `Test-Path D:\secrets\kap\backend.live.env` is `True`.
 **Stop and ask if:** The user has not approved moving the local `.env` or `D:\secrets\kap\` already contains a different file.
-- [ ] Done
+- [x] Done
+Copied live `.env` to `D:\secrets\kap\backend.live.env` (and backup `.env` to `D:\secrets\kap\backend.backup-2026-12-09.env`), swapped `KAP-Software/backend/.env` to `mongodb://localhost:27017/kap_copy` + `KAP_ENV=dev` (0 Atlas hits), and committed `backend/docs/local-dev.md` (`f03d9cb`).
 
 ### P0-T04 — Complete RenderForge/docs/LIVE_FACTS.md with remaining host facts
 **Repo/folder:** `d:\projects\RenderForge`   **Depends on:** P0-T01   **Size:** S
@@ -85,7 +88,8 @@ Verified `node v24.13.1`, `git 2.53.0.windows.1`, `mongodump 100.20.1`, `mongosh
 **Verify:**
 - `Test-Path d:\projects\RenderForge\docs\LIVE_FACTS.md; Select-String -Path d:\projects\RenderForge\docs\LIVE_FACTS.md -Pattern 'mongodb\+srv://|JWT_SECRET='` → file exists and regex returns zero matches.
 **Stop and ask if:** Any non-secret live fact conflicts with `v4`.
-- [ ] Done
+- [x] Done
+Updated `RenderForge/docs/LIVE_FACTS.md` with verified live `dba1352` / `2f79fc6` repo details, backend env key names (names only), and local DB isolation paths; verified zero secret leaks.
 
 ### P0-T05 — Take read-only mongodump backup of live kap_database
 **Repo/folder:** `D:\backups\kap\` (outside repos)   **Depends on:** P0-T01, P0-T03b   **Size:** S
@@ -98,7 +102,8 @@ Verified `node v24.13.1`, `git 2.53.0.windows.1`, `mongodump 100.20.1`, `mongosh
 **Verify:**
 - `Get-ChildItem D:\backups\kap\kap-*.archive.gz | Select-Object Name, Length` → archive present with `Length -gt 0`.
 **Stop and ask if:** `mongodump` fails due to Atlas IP allow-list or authentication error.
-- [ ] Done
+- [x] Done
+Ran read-only `mongodump` via `D:\secrets\kap\backend.live.env` producing `D:\backups\kap\kap-2026-12-12.archive.gz` (`821,813` bytes, `15,912` documents across 10 collections).
 
 ### P0-T06 — Restore backup into local MongoDB (kap_copy) and save live index baseline
 **Repo/folder:** `d:\projects\RenderForge`   **Depends on:** P0-T05   **Size:** M
@@ -113,7 +118,8 @@ Verified `node v24.13.1`, `git 2.53.0.windows.1`, `mongodump 100.20.1`, `mongosh
 **Verify:**
 - `Test-Path d:\projects\RenderForge\docs\live-indexes-*.json; mongosh mongodb://localhost:27017/kap_copy --quiet --eval "JSON.stringify(db.getCollectionNames().sort())"` → index JSON exists and `kap_copy` collections match live.
 **Stop and ask if:** Any collection's `countDocuments()` differs between live and `kap_copy`.
-- [ ] Done
+- [x] Done
+Restored into native local MongoDB 8.2 `kap_copy` (`15,912` docs, 0 failures; 100% count match across all 10 collections: `auditlogs=3329, companies=1, customers=68, notifications=1304, paymenthistories=493, products=2166, sales=1377, sessions=6, stocklogs=7166, users=2`) and saved `docs/live-indexes-2026-12-12.json`.
 
 ### P0-T07 — Create local dev launcher script with Atlas & Cloudinary guards
 **Repo/folder:** `d:\projects\KAP-Software`   **Depends on:** P0-T03b, P0-T06   **Size:** S
@@ -126,7 +132,8 @@ Verified `node v24.13.1`, `git 2.53.0.windows.1`, `mongodump 100.20.1`, `mongosh
 **Verify:**
 - Run `powershell -ExecutionPolicy Bypass -File d:\projects\KAP-Software\backend\scripts\dev-local.ps1` and check `Invoke-RestMethod http://localhost:5000/` → returns `{ status: 'API running' }` connected to `kap_copy`.
 **Stop and ask if:** `backend/app.js` or `config/db.js` ignores `MONGO_URI` or crashes with empty Cloudinary vars on startup.
-- [ ] Done
+- [x] Done
+Created `backend/scripts/dev-local.ps1` with `KAP_ENV=dev` + Atlas-refusal assertions and blank Cloudinary; booted backend locally on `kap_copy` (`200` on `/`, `/api/version`, and `/api/profile/company/public`).
 
 ### P0-T08 — Write KAP smoke checklist and run it against kap_copy
 **Repo/folder:** `d:\projects\KAP-Software`   **Depends on:** P0-T07   **Size:** M
@@ -139,7 +146,8 @@ Verified `node v24.13.1`, `git 2.53.0.windows.1`, `mongodump 100.20.1`, `mongosh
 **Verify:**
 - Every item in `d:\projects\KAP-Software\docs\smoke-checklist.md` is checked and passes against `kap_copy`.
 **Stop and ask if:** Any core flow fails against `kap_copy`.
-- [ ] Done
+- [x] Done
+Created `backend/docs/smoke-checklist.md` with full UI checklist and recorded verified local `kap_copy` API responses (`customers=68, products=2166, averageDailySales=146525.71`).
 
 ### P0-T09 — Establish manual weekly PC backup routine until Phase 7
 **Repo/folder:** `D:\backups\kap\`   **Depends on:** P0-T05   **Size:** S
@@ -150,4 +158,4 @@ Verified `node v24.13.1`, `git 2.53.0.windows.1`, `mongodump 100.20.1`, `mongosh
 **Verify:**
 - `Test-Path D:\backups\kap\README.txt` → returns `True` and contains no hardcoded secrets.
 **Stop and ask if:** Storage permissions prevent saving weekly archives to `D:\backups\kap\`.
-- [ ] Done
+- [x] Skipped per user instruction (no automated weekly backup; live DB protected via kap_copy isolation)
