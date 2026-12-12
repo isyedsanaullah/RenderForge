@@ -652,20 +652,20 @@ export function initFoundryScene(
 
     // Camera travels smoothly along the crimson rail from Opening Shot (p=0) to KAP Station (p=1)
     const startCamZ = isNarrow ? 7.8 : 6.2;
-    const endCamZ = isNarrow ? -11.4 : -13.4;
+    const endCamZ = isNarrow ? -10.8 : -12.8;
     const camZ = THREE.MathUtils.lerp(startCamZ, endCamZ, p);
-    const camY = THREE.MathUtils.lerp(1.9, isNarrow ? 2.8 : 2.3, p);
+    const camY = THREE.MathUtils.lerp(1.9, isNarrow ? 2.7 : 2.35, p);
 
     railPos.set(pointerOffset.x * damp, camY + pointerOffset.y * damp * 0.6, camZ);
-    railLook.set(0, THREE.MathUtils.lerp(1.55, 1.15, p), THREE.MathUtils.lerp(-5.0, -24.0, p));
+    railLook.set(0, THREE.MathUtils.lerp(1.55, 1.35, p), THREE.MathUtils.lerp(-5.0, -24.0, p));
 
-    // Exploded view inspection camera framing KAP's 3 separated layers
+    // Exploded view inspection camera keeping KAP centered while 3 layers separate vertically
     if (isNarrow) {
-      inspectPos.set(0.3, 2.2, -10.8);
-      inspectLook.set(0, 1.25, -24);
+      inspectPos.set(0.25, 2.1, -10.8);
+      inspectLook.set(0, 1.35, -24);
     } else {
-      inspectPos.set(5.4, 2.4, -14.2);
-      inspectLook.set(-1.35, 1.45, -24);
+      inspectPos.set(0.8, 2.0, -12.6);
+      inspectLook.set(0, 1.35, -24);
     }
 
     tempCamPos.copy(railPos).lerp(inspectPos, inspectBlend.value);

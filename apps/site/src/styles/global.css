@@ -69,7 +69,6 @@
   box-shadow: 0 0 22px rgba(239, 68, 68, 0.55);
 }
 
-/* When WebGL canvas is active, hide the CSS fallback rail and keep canvas clean */
 html[data-webgl='active'] .fallback-backdrop {
   opacity: 0;
 }
@@ -82,31 +81,97 @@ html[data-webgl='fallback'] #forge-canvas {
   display: none;
 }
 
-/* In active WebGL mode, scroll track drives the 3D camera; HUD cards stay fixed over viewport */
-html[data-webgl='active'] .station-hud-layer {
-  position: fixed;
-  inset: 0;
-  z-index: 10;
-  pointer-events: none;
+/* Cardless spatial typography readability over the dark 3D foundry */
+.spatial-vignette {
+  text-shadow: 0 2px 16px rgba(6, 6, 9, 0.96), 0 0 32px rgba(6, 6, 9, 0.85);
 }
 
-html[data-webgl='active'] .station-hud-layer button,
-html[data-webgl='active'] .station-hud-layer a,
-html[data-webgl='active'] .station-interactive {
-  pointer-events: auto;
+.accent-bar-crimson {
+  border-left: 2px solid rgba(239, 68, 68, 0.72);
+  padding-left: 0.85rem;
 }
 
-/* Fallback mode turns station content into clean readable vertical cards along the CSS crimson rail */
+.accent-bar-crimson-r {
+  border-right: 2px solid rgba(239, 68, 68, 0.72);
+  padding-right: 0.85rem;
+}
+
+.leader-line-r {
+  position: relative;
+}
+
+.leader-line-r::after {
+  content: '';
+  position: absolute;
+  top: 0.55rem;
+  left: 100%;
+  width: clamp(2rem, 5vw, 5.5rem);
+  height: 1px;
+  margin-left: 0.75rem;
+  background: linear-gradient(90deg, rgba(239, 68, 68, 0.75), rgba(239, 68, 68, 0));
+}
+
+.leader-line-l {
+  position: relative;
+}
+
+.leader-line-l::before {
+  content: '';
+  position: absolute;
+  top: 0.55rem;
+  right: 100%;
+  width: clamp(2rem, 5vw, 5.5rem);
+  height: 1px;
+  margin-right: 0.75rem;
+  background: linear-gradient(270deg, rgba(249, 115, 22, 0.75), rgba(249, 115, 22, 0));
+}
+
+/* In active WebGL mode, desktop KAP text floats cleanly around the centered 3D object */
+@media (min-width: 1024px) {
+  html[data-webgl='active'] .station-hud-layer {
+    position: fixed;
+    inset: 0;
+    z-index: 10;
+    pointer-events: none;
+  }
+
+  html[data-webgl='active'] .station-hud-layer a,
+  html[data-webgl='active'] .station-hud-layer button,
+  html[data-webgl='active'] .station-interactive {
+    pointer-events: auto;
+  }
+}
+
+/* On mobile/narrow viewports in active WebGL mode, keep station details crisp below the 3D window */
+@media (max-width: 1023px) {
+  html[data-webgl='active'] #scroll-track {
+    height: auto !important;
+  }
+
+  html[data-webgl='active'] #kap {
+    position: relative;
+    z-index: 10;
+    min-height: 100dvh;
+    padding-top: 56dvh;
+    padding-bottom: 5.5rem;
+  }
+
+  .leader-line-r::after,
+  .leader-line-l::before {
+    display: none;
+  }
+}
+
+/* Fallback mode turns station content into clean borderless typographic sections along the CSS rail */
 html[data-webgl='fallback'] #scroll-track {
   position: relative;
   z-index: 10;
   height: auto !important;
   min-height: 100dvh;
-  padding: 2.5rem 1rem 6rem;
+  padding: 2.5rem 1.25rem 6rem;
 }
 
-html[data-webgl='fallback'] .opening-fallback-card,
-html[data-webgl='fallback'] .kap-fallback-shell {
+html[data-webgl='fallback'] .opening-fallback-card {
   display: block;
 }
 
@@ -119,20 +184,20 @@ html[data-webgl='active'] .opening-fallback-card {
   white-space: nowrap;
 }
 
-/* Subtle crimson glass surface */
+/* Minimal translucent styling strictly for floating map / contact popovers & action pills */
 .forge-glass {
-  background: rgba(11, 11, 16, 0.82);
-  border: 1px solid rgba(255, 255, 255, 0.09);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
+  background: rgba(11, 11, 16, 0.78);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
 }
 
 .forge-glass-crimson {
-  background: rgba(13, 10, 14, 0.88);
-  border: 1px solid rgba(239, 68, 68, 0.34);
-  box-shadow: 0 0 32px -12px rgba(220, 38, 38, 0.45);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
+  background: rgba(13, 10, 14, 0.86);
+  border: 1px solid rgba(239, 68, 68, 0.36);
+  box-shadow: 0 0 28px -12px rgba(220, 38, 38, 0.45);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
 }
 
 @media (prefers-reduced-motion: reduce) {

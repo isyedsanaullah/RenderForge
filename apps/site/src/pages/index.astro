@@ -30,7 +30,6 @@ const ogDescription =
     <link rel="icon" href="/favicon.ico" />
     <link rel="apple-touch-icon" href="/apple-icon.png" />
     <script is:inline>
-      // Switch immediately to active WebGL layout if Canvas/WebGL works cleanly
       (function () {
         try {
           var c = document.createElement('canvas');
@@ -210,12 +209,11 @@ const ogDescription =
         aria-label="Opening Shot: Sanaullah, Full-Stack MERN Developer"
         class="relative mx-auto flex min-h-dvh max-w-3xl flex-col items-center justify-end px-4 pb-10"
       >
-        <!-- Real semantic HTML mirrored directly inside opening shot (screen-reader & fallback visible) -->
-        <div class="opening-fallback-card forge-glass-crimson mb-8 w-full rounded-2xl p-6 text-center">
+        <div class="opening-fallback-card accent-bar-crimson spatial-vignette mb-8 w-full max-w-xl py-4">
           <p class="font-mono-code text-xs tracking-widest text-red-400 uppercase">
             Station 00 // {OPENING_STATION.railTitle}
           </p>
-          <h1 class="font-display mt-2 text-3xl font-bold tracking-tight text-white sm:text-5xl">
+          <h1 class="font-display mt-2 text-4xl font-bold tracking-tight text-white sm:text-6xl">
             {OWNER_CONTACT.name}
           </h1>
           <p class="mt-2 text-base font-medium text-zinc-300 sm:text-lg">{OWNER_CONTACT.title}</p>
@@ -237,259 +235,177 @@ const ogDescription =
         </div>
       </section>
 
-      <!-- STATION 01: KAP Inventory & POS (Real HTML Dossier + Fixed 3D HUD & Exploded Callouts) -->
+      <!-- STATION 01: KAP Inventory & POS — Cardless Spatial Layout Wrapping All Around Center 3D Vaults -->
       <section
         id="kap"
         data-station="kap"
         aria-label="Station 01: KAP Inventory & POS"
-        class="station-hud-layer mx-auto max-w-6xl px-4 py-8 sm:px-6"
+        class="station-hud-layer mx-auto max-w-7xl px-5 py-8"
       >
-        <!-- Compact Station Summary Card (shown in active rail view when docked at #kap) -->
+        <!-- ASSEMBLED PERIMETER HUD (4 Floating Quadrants Around Center 3D Vaults — Zero Boxes) -->
         <div
           id="kap-rail-hud"
-          class="forge-glass-crimson kap-fallback-shell transition-opacity duration-300 lg:fixed lg:bottom-6 lg:left-6 lg:w-[26rem]"
+          class="spatial-vignette transition-opacity duration-300"
         >
-          <div class="p-5">
-            <div class="mb-2 flex flex-wrap items-center justify-between gap-2">
-              <span class="font-mono-code text-xs font-semibold tracking-wider text-red-400 uppercase">
+          <!-- Quadrant 1: Top-Left Identity, Pitch, Role & Stack -->
+          <header class="accent-bar-crimson lg:fixed lg:top-8 lg:left-8 lg:max-w-[24rem]">
+            <div class="flex flex-wrap items-center gap-2.5">
+              <span class="font-mono-code text-xs font-semibold tracking-widest text-red-400 uppercase">
                 Station {kap.stationNumber} // Shop Vaults
               </span>
-              <span class="rounded-full border border-emerald-500/35 bg-emerald-500/15 px-2.5 py-0.5 text-[11px] font-medium text-emerald-300">
-                {kap.status}
+              <span class="font-mono-code text-[11px] font-medium text-emerald-400">
+                • {kap.status}
               </span>
             </div>
 
-            <h2 class="font-display text-2xl font-bold text-white">{kap.name}</h2>
-            <p class="mt-1.5 text-sm leading-relaxed text-zinc-300">{kap.oneLinePitch}</p>
+            <h2 class="font-display mt-1.5 text-3xl font-bold tracking-tight text-white sm:text-4xl">
+              {kap.name}
+            </h2>
+            <p class="mt-1.5 text-sm leading-relaxed text-zinc-200">{kap.oneLinePitch}</p>
 
-            <p class="font-mono-code mt-3 text-[11px] text-zinc-400">
-              Tap the 3D shop vaults or press Explode Layers to inspect Screen / API / DB.
+            <p class="mt-2.5 text-xs leading-relaxed text-zinc-400">
+              <strong class="font-mono-code text-zinc-300 uppercase">Role:</strong> {kap.role}
             </p>
 
-            <div class="mt-4 flex flex-wrap gap-2">
+            <p class="font-mono-code mt-2.5 text-[11px] leading-relaxed text-zinc-400">
+              {kap.techStack.join(' · ')}
+            </p>
+          </header>
+
+          <!-- Quadrant 2: Bottom-Left Problem & Solution -->
+          <div class="accent-bar-crimson mt-7 space-y-3.5 lg:fixed lg:bottom-8 lg:left-8 lg:mt-0 lg:max-w-[23rem]">
+            <div>
+              <h3 class="font-mono-code text-[11px] font-semibold tracking-widest text-red-400 uppercase">
+                Problem
+              </h3>
+              <p class="mt-1 text-xs leading-relaxed text-zinc-300">{kap.problem}</p>
+            </div>
+            <div>
+              <h3 class="font-mono-code text-[11px] font-semibold tracking-widest text-red-400 uppercase">
+                Solution
+              </h3>
+              <p class="mt-1 text-xs leading-relaxed text-zinc-300">{kap.solution}</p>
+            </div>
+          </div>
+
+          <!-- Quadrant 3: Top-Right Key Features & Demo Screenshots Notice -->
+          <div class="accent-bar-crimson mt-7 lg:accent-bar-crimson-r lg:border-l-0 lg:pl-0 lg:fixed lg:top-20 lg:right-8 lg:mt-0 lg:max-w-[23rem] lg:text-right">
+            <h3 class="font-mono-code text-[11px] font-semibold tracking-widest text-red-400 uppercase">
+              Key Features
+            </h3>
+            <ul class="mt-1.5 space-y-1.5 text-xs leading-relaxed text-zinc-300">
+              {kap.keyFeatures.map((feat) => (
+                <li>{feat}</li>
+              ))}
+            </ul>
+
+            <div class="mt-4">
+              <h3 class="font-mono-code text-[11px] font-semibold tracking-widest text-zinc-400 uppercase">
+                Screenshots (Demo Data)
+              </h3>
+              <p class="mt-1 text-[11px] leading-relaxed text-zinc-400">{kap.screenshotsNote}</p>
+            </div>
+          </div>
+
+          <!-- Quadrant 4: Bottom-Right Actions (Tap hint, Explode Layers, Talk to me) -->
+          <div class="mt-7 flex flex-col items-start gap-2.5 lg:fixed lg:right-8 lg:bottom-20 lg:mt-0 lg:max-w-[22rem] lg:items-end lg:text-right">
+            <p class="font-mono-code text-[11px] text-zinc-400">
+              Tap the 3D vaults or explode layers to inspect architecture
+            </p>
+            <div class="flex flex-wrap gap-2.5 lg:justify-end">
               <button
                 id="kap-explode-btn"
                 type="button"
-                class="rounded-xl border border-red-500/60 bg-red-600/20 px-3.5 py-2 text-xs font-semibold text-red-100 transition hover:bg-red-600/35"
+                class="forge-glass-crimson rounded-full px-4 py-2 text-xs font-semibold text-red-100 transition hover:border-red-400 hover:text-white"
               >
                 Explode Layers
-              </button>
-              <button
-                id="kap-details-btn"
-                type="button"
-                aria-expanded="false"
-                aria-controls="kap-dossier"
-                class="rounded-xl border border-white/15 bg-white/[0.05] px-3.5 py-2 text-xs font-semibold text-zinc-200 transition hover:bg-white/10"
-              >
-                Project Dossier
               </button>
               <a
                 href={kapWhatsAppUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                class="rounded-xl border border-emerald-500/35 bg-emerald-500/15 px-3.5 py-2 text-xs font-semibold text-emerald-200 transition hover:bg-emerald-500/25"
+                class="forge-glass rounded-full border-emerald-500/40 px-4 py-2 text-xs font-semibold text-emerald-200 transition hover:border-emerald-400 hover:text-white"
               >
-                Talk to me about this
+                Talk to me about this →
               </a>
             </div>
           </div>
         </div>
 
-        <!-- Exploded Architecture Layer Callouts (displayed beside the 3D exploded KAP object) -->
+        <!-- EXPLODED SPATIAL CALLOUTS (Surround Center 3D Screen / API / DB Layers with Hairlines) -->
         <aside
           id="kap-exploded-layers"
           hidden
           aria-label="KAP Exploded Architecture Layers"
-          class="station-interactive fixed inset-x-3 bottom-16 z-20 max-h-[54dvh] overflow-y-auto rounded-2xl p-3 sm:inset-x-auto sm:top-20 sm:bottom-auto sm:left-6 sm:max-h-[calc(100dvh-7rem)] sm:w-[27rem] sm:p-0"
+          class="spatial-vignette mt-8 space-y-5 border-t border-white/10 pt-6 lg:mt-0 lg:space-y-0 lg:border-t-0 lg:pt-0"
         >
-          <div class="mb-2.5 flex items-center justify-between gap-2 px-1">
-            <div>
-              <p class="font-mono-code text-[11px] font-semibold tracking-wider text-red-400 uppercase">
-                Exploded Architecture // {kap.name}
-              </p>
-            </div>
+          <!-- Top-Left: Screen Layer -->
+          <article class="accent-bar-crimson leader-line-r lg:fixed lg:top-20 lg:left-8 lg:max-w-[22rem]">
+            <p class="font-mono-code text-[11px] font-semibold tracking-widest text-red-400 uppercase">
+              01 / Screen Layer
+            </p>
+            <h3 class="font-display mt-1 text-base font-bold text-white">
+              {kap.architecture.screen.layerName}
+            </h3>
+            <p class="mt-1 text-xs text-zinc-300">{kap.architecture.screen.summary}</p>
+            <ul class="mt-1.5 space-y-1 text-xs text-zinc-400">
+              {kap.architecture.screen.details.map((item) => (
+                <li>• {item}</li>
+              ))}
+            </ul>
+          </article>
+
+          <!-- Mid-Right: API Layer -->
+          <article class="accent-bar-crimson leader-line-l lg:accent-bar-crimson-r lg:border-l-0 lg:pl-0 lg:fixed lg:top-[39%] lg:right-8 lg:max-w-[22rem] lg:text-right">
+            <p class="font-mono-code text-[11px] font-semibold tracking-widest text-amber-400 uppercase">
+              02 / API Layer
+            </p>
+            <h3 class="font-display mt-1 text-base font-bold text-white">
+              {kap.architecture.api.layerName}
+            </h3>
+            <p class="mt-1 text-xs text-zinc-300">{kap.architecture.api.summary}</p>
+            <ul class="mt-1.5 space-y-1 text-xs text-zinc-400">
+              {kap.architecture.api.details.map((item) => (
+                <li>{item}</li>
+              ))}
+            </ul>
+          </article>
+
+          <!-- Bottom-Left: Database Layer -->
+          <article class="accent-bar-crimson leader-line-r lg:fixed lg:bottom-10 lg:left-8 lg:max-w-[22rem]">
+            <p class="font-mono-code text-[11px] font-semibold tracking-widest text-red-400 uppercase">
+              03 / Database Layer
+            </p>
+            <h3 class="font-display mt-1 text-base font-bold text-white">
+              {kap.architecture.database.layerName}
+            </h3>
+            <p class="mt-1 text-xs text-zinc-300">{kap.architecture.database.summary}</p>
+            <ul class="mt-1.5 space-y-1 text-xs text-zinc-400">
+              {kap.architecture.database.details.map((item) => (
+                <li>• {item}</li>
+              ))}
+            </ul>
+          </article>
+
+          <!-- Bottom-Center Controls (Exploded mode) -->
+          <div class="flex flex-wrap items-center gap-2.5 lg:fixed lg:bottom-8 lg:left-1/2 lg:-translate-x-1/2">
             <button
               id="kap-collapse-btn"
               type="button"
-              class="forge-glass rounded-lg px-2.5 py-1 text-xs font-semibold text-zinc-200 hover:border-red-500/50"
+              class="forge-glass-crimson rounded-full px-4 py-2 text-xs font-semibold text-zinc-100 transition hover:border-red-400"
             >
-              Collapse ✕
-            </button>
-          </div>
-
-          <div class="space-y-2.5">
-            <article class="forge-glass-crimson rounded-xl p-3.5">
-              <div class="flex items-center gap-2">
-                <span class="font-mono-code rounded bg-red-500/20 px-1.5 py-0.5 text-[10px] text-red-300">
-                  TOP
-                </span>
-                <h3 class="font-display text-sm font-bold text-white">
-                  {kap.architecture.screen.layerName}
-                </h3>
-              </div>
-              <p class="mt-1 text-xs text-zinc-300">{kap.architecture.screen.summary}</p>
-              <ul class="mt-2 space-y-1 text-xs text-zinc-400">
-                {kap.architecture.screen.details.map((item) => (
-                  <li>• {item}</li>
-                ))}
-              </ul>
-            </article>
-
-            <article class="forge-glass-crimson rounded-xl p-3.5">
-              <div class="flex items-center gap-2">
-                <span class="font-mono-code rounded bg-amber-500/20 px-1.5 py-0.5 text-[10px] text-amber-300">
-                  MID
-                </span>
-                <h3 class="font-display text-sm font-bold text-white">
-                  {kap.architecture.api.layerName}
-                </h3>
-              </div>
-              <p class="mt-1 text-xs text-zinc-300">{kap.architecture.api.summary}</p>
-              <ul class="mt-2 space-y-1 text-xs text-zinc-400">
-                {kap.architecture.api.details.map((item) => (
-                  <li>• {item}</li>
-                ))}
-              </ul>
-            </article>
-
-            <article class="forge-glass-crimson rounded-xl p-3.5">
-              <div class="flex items-center gap-2">
-                <span class="font-mono-code rounded bg-red-600/30 px-1.5 py-0.5 text-[10px] text-red-200">
-                  BASE
-                </span>
-                <h3 class="font-display text-sm font-bold text-white">
-                  {kap.architecture.database.layerName}
-                </h3>
-              </div>
-              <p class="mt-1 text-xs text-zinc-300">{kap.architecture.database.summary}</p>
-              <ul class="mt-2 space-y-1 text-xs text-zinc-400">
-                {kap.architecture.database.details.map((item) => (
-                  <li>• {item}</li>
-                ))}
-              </ul>
-            </article>
-          </div>
-
-          <div class="mt-3 flex flex-wrap gap-2 px-1">
-            <button
-              id="kap-open-dossier-from-exploded"
-              type="button"
-              class="forge-glass rounded-xl px-3.5 py-2 text-xs font-semibold text-zinc-100 hover:border-white/30"
-            >
-              Read Full Details
+              Collapse (Esc) ✕
             </button>
             <a
               href={kapWhatsAppUrl}
               target="_blank"
               rel="noopener noreferrer"
-              class="rounded-xl border border-emerald-500/40 bg-emerald-500/15 px-3.5 py-2 text-xs font-semibold text-emerald-200 hover:bg-emerald-500/25"
+              class="forge-glass rounded-full border-emerald-500/40 px-4 py-2 text-xs font-semibold text-emerald-200 transition hover:border-emerald-400"
             >
-              Talk to me about this
+              Talk to me about this →
             </a>
           </div>
         </aside>
-
-        <!-- Complete Honest Project Dossier (Real Semantic HTML — Always Indexable & Readable) -->
-        <article
-          id="kap-dossier"
-          aria-label="KAP Inventory & POS Full Details"
-          class="forge-glass-crimson station-interactive mt-5 rounded-2xl p-6 text-sm text-zinc-200 lg:fixed lg:top-16 lg:right-6 lg:bottom-20 lg:mt-0 lg:w-[32rem] lg:overflow-y-auto"
-        >
-          <div class="flex items-start justify-between gap-4 border-b border-white/10 pb-4">
-            <div>
-              <p class="font-mono-code text-[11px] font-semibold tracking-wider text-red-400 uppercase">
-                Station {kap.stationNumber} · {kap.status}
-              </p>
-              <h3 class="font-display mt-1 text-xl font-bold text-white">{kap.name}</h3>
-              <p class="mt-1 text-xs text-zinc-400">{kap.oneLinePitch}</p>
-            </div>
-            <button
-              id="kap-dossier-close"
-              type="button"
-              aria-label="Close project dossier"
-              class="hidden rounded-lg border border-white/15 px-2.5 py-1 text-xs text-zinc-300 hover:bg-white/10 lg:inline-flex"
-            >
-              Close
-            </button>
-          </div>
-
-          <div class="mt-4 space-y-4">
-            <div>
-              <h4 class="font-mono-code text-xs font-semibold text-red-300 uppercase">Problem</h4>
-              <p class="mt-1 text-xs leading-relaxed text-zinc-300">{kap.problem}</p>
-            </div>
-
-            <div>
-              <h4 class="font-mono-code text-xs font-semibold text-red-300 uppercase">Solution</h4>
-              <p class="mt-1 text-xs leading-relaxed text-zinc-300">{kap.solution}</p>
-            </div>
-
-            <div>
-              <h4 class="font-mono-code text-xs font-semibold text-red-300 uppercase">Key Features</h4>
-              <ul class="mt-1.5 space-y-1 text-xs text-zinc-300">
-                {kap.keyFeatures.map((feat) => (
-                  <li>• {feat}</li>
-                ))}
-              </ul>
-            </div>
-
-            <div>
-              <h4 class="font-mono-code text-xs font-semibold text-red-300 uppercase">
-                Layered Architecture (Screen / API / Database)
-              </h4>
-              <div class="mt-1.5 space-y-2 text-xs text-zinc-300">
-                <div class="rounded-xl border border-white/10 bg-white/[0.02] p-2.5">
-                  <p class="font-semibold text-white">{kap.architecture.screen.layerName}</p>
-                  <p class="mt-0.5 text-zinc-400">{kap.architecture.screen.summary}</p>
-                </div>
-                <div class="rounded-xl border border-white/10 bg-white/[0.02] p-2.5">
-                  <p class="font-semibold text-white">{kap.architecture.api.layerName}</p>
-                  <p class="mt-0.5 text-zinc-400">{kap.architecture.api.summary}</p>
-                </div>
-                <div class="rounded-xl border border-white/10 bg-white/[0.02] p-2.5">
-                  <p class="font-semibold text-white">{kap.architecture.database.layerName}</p>
-                  <p class="mt-0.5 text-zinc-400">{kap.architecture.database.summary}</p>
-                </div>
-              </div>
-            </div>
-
-            <div>
-              <h4 class="font-mono-code text-xs font-semibold text-red-300 uppercase">Tech Stack</h4>
-              <div class="mt-1.5 flex flex-wrap gap-1.5">
-                {kap.techStack.map((tech) => (
-                  <span class="font-mono-code rounded-md border border-white/10 bg-white/[0.04] px-2 py-0.5 text-[11px] text-zinc-200">
-                    {tech}
-                  </span>
-                ))}
-              </div>
-            </div>
-
-            <div>
-              <h4 class="font-mono-code text-xs font-semibold text-red-300 uppercase">My Role</h4>
-              <p class="mt-1 text-xs leading-relaxed text-zinc-300">{kap.role}</p>
-            </div>
-
-            <div>
-              <h4 class="font-mono-code text-xs font-semibold text-red-300 uppercase">
-                Screenshots (Demo Data Only)
-              </h4>
-              <p class="mt-1 rounded-xl border border-dashed border-white/15 bg-white/[0.02] p-3 text-xs text-zinc-400">
-                {kap.screenshotsNote}
-              </p>
-            </div>
-
-            <div class="flex flex-wrap items-center gap-2 pt-2">
-              <a
-                href={kapWhatsAppUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                class="inline-flex items-center gap-2 rounded-xl border border-emerald-500/45 bg-emerald-500/20 px-4 py-2 text-xs font-semibold text-emerald-100 hover:bg-emerald-500/30"
-              >
-                Talk to me about this on WhatsApp
-              </a>
-            </div>
-          </div>
-        </article>
       </section>
     </main>
 
@@ -501,7 +417,6 @@ const ogDescription =
       const scrollCue = document.getElementById('opening-scroll-cue');
       const kapHud = document.getElementById('kap-rail-hud');
       const kapExplodedAside = document.getElementById('kap-exploded-layers');
-      const kapDossier = document.getElementById('kap-dossier');
       const mapOverlay = document.getElementById('forge-map-overlay');
       const mapBtn = document.getElementById('map-toggle-btn');
       const mapLabel = document.getElementById('map-toggle-label');
@@ -513,13 +428,12 @@ const ogDescription =
       let currentStation: StationId = window.location.hash === '#kap' ? 'kap' : 'opening';
       let currentExploded = false;
       let currentMap = false;
-      let dossierOpen = false;
 
       function syncUi() {
         const isWebGL = document.documentElement.getAttribute('data-webgl') === 'active';
         if (!isWebGL) {
-          if (kapDossier) kapDossier.hidden = false;
           if (kapHud) kapHud.hidden = false;
+          if (kapExplodedAside) kapExplodedAside.hidden = false;
           return;
         }
 
@@ -528,18 +442,18 @@ const ogDescription =
           scrollCue.style.pointerEvents = currentStation === 'opening' && !currentMap ? 'auto' : 'none';
         }
 
+        const isMobileViewport = window.innerWidth < 1024;
         if (kapHud) {
-          const showHud = currentStation === 'kap' && !currentExploded && !currentMap && !dossierOpen;
+          const showHud = isMobileViewport
+            ? !currentExploded && !currentMap
+            : currentStation === 'kap' && !currentExploded && !currentMap;
           kapHud.style.opacity = showHud ? '1' : '0';
           kapHud.style.pointerEvents = showHud ? 'auto' : 'none';
+          kapHud.hidden = isMobileViewport && currentExploded;
         }
 
         if (kapExplodedAside) {
-          kapExplodedAside.hidden = !(currentExploded && !currentMap && !dossierOpen);
-        }
-
-        if (kapDossier) {
-          kapDossier.hidden = !dossierOpen;
+          kapExplodedAside.hidden = !(currentExploded && !currentMap);
         }
 
         if (mapOverlay) {
@@ -552,11 +466,6 @@ const ogDescription =
       }
 
       if (canvas && scrollTrack) {
-        // Hide dossier initially ONLY in active WebGL mode (kept visible in fallback CSS/no-JS)
-        if (document.documentElement.getAttribute('data-webgl') === 'active' && kapDossier) {
-          kapDossier.hidden = true;
-        }
-
         const controller = initFoundryScene(canvas, scrollTrack, {
           onProfile: (p) => {
             if (!p.enableWebGL) {
@@ -566,9 +475,6 @@ const ogDescription =
           },
           onStationChange: (station) => {
             currentStation = station;
-            if (station !== 'kap') {
-              dossierOpen = false;
-            }
             if (window.location.hash !== `#${station}`) {
               history.replaceState(null, '', `#${station}`);
             }
@@ -576,37 +482,22 @@ const ogDescription =
           },
           onExplodedChange: (stationId) => {
             currentExploded = stationId === 'kap';
-            if (currentExploded) dossierOpen = false;
             syncUi();
           },
           onMapChange: (open) => {
             currentMap = open;
-            if (open) dossierOpen = false;
             syncUi();
           },
         });
 
         syncUi();
+        window.addEventListener('resize', syncUi);
 
         document.getElementById('kap-explode-btn')?.addEventListener('click', () => {
           controller.setExploded(true);
         });
         document.getElementById('kap-collapse-btn')?.addEventListener('click', () => {
           controller.setExploded(false);
-        });
-        document.getElementById('kap-details-btn')?.addEventListener('click', () => {
-          dossierOpen = true;
-          syncUi();
-        });
-        document
-          .getElementById('kap-open-dossier-from-exploded')
-          ?.addEventListener('click', () => {
-            dossierOpen = true;
-            syncUi();
-          });
-        document.getElementById('kap-dossier-close')?.addEventListener('click', () => {
-          dossierOpen = false;
-          syncUi();
         });
 
         mapBtn?.addEventListener('click', () => {
@@ -627,10 +518,7 @@ const ogDescription =
 
         window.addEventListener('keydown', (e) => {
           if (e.key === 'Escape') {
-            if (dossierOpen) {
-              dossierOpen = false;
-              syncUi();
-            } else if (currentExploded) {
+            if (currentExploded) {
               controller.setExploded(false);
             } else if (currentMap) {
               controller.setMapOpen(false);
