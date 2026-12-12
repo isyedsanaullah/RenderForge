@@ -159,4 +159,4 @@
 **Verify:**
 - `cd d:\projects\RenderForge\apps\api; npm test` → all Phase 3 gate tests pass 100% against `renderforge_test`.
 **Stop and ask if:** Any gate assertion fails twice or requires relaxing a security timeout/check.
-- [ ] Done
+- [x] Done (`P3-T11`: added `apps/api/tests/phase3-gate.test.ts` verifying pending-2FA `403`, TOTP anti-replay `401`, 30m idle expiry `401` with `vi.useFakeTimers({ toFake: ['Date'] })`, `FORBIDDEN_ORIGIN` `403`, immutable `audit_logs` (`rf_app` `UPDATE`/`DELETE` denied), and same-origin `apps/panel/dist` HTML + `/api/*` JSON `404`; full monorepo `build`, `typecheck`, `lint`, and Vitest `7 files / 20 tests` pass 100% on `renderforge_test`)
