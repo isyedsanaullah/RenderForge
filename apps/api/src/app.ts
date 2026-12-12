@@ -4,15 +4,18 @@ import { serializerCompiler, validatorCompiler, type ZodTypeProvider } from 'fas
 import { createDbClient, type RenderForgeDb } from '@renderforge/db';
 import { loadEnv, type AppEnv } from './env.js';
 import { registerErrorHandler } from './plugins/error-handler.js';
+import { registerOriginCheck } from './plugins/origin-check.js';
 import { registerSecurityPlugins } from './plugins/security.js';
 import { registerSessionPlugin } from './plugins/session.js';
 import { registerStaticUi } from './plugins/static-ui.js';
 import { registerAuthRoutes } from './modules/auth/routes.js';
+import { LoginSlowdownTracker } from './modules/auth/slowdown.js';
 
 export interface BuildAppOptions {
   env?: AppEnv;
   db?: RenderForgeDb;
   panelDistDir?: string;
+  slowdownBaseMs?: number;
 }
 
 export async function buildApp(opts: BuildAppOptions = {}) {
@@ -66,11 +69,13 @@ export async function buildApp(opts: BuildAppOptions = {}) {
 
   registerErrorHandler(baseApp);
   await registerSecurityPlugins(baseApp);
+  registerOriginCheck(baseApp);
   registerSessionPlugin(baseApp);
 
+  const slowdown = new LoginSlowdownTracker(opts.slowdownBaseMs ?? 500);
   const app = baseApp.withTypeProvider<ZodTypeProvider>();
   app.get('/api/health', async () => ({ ok: true }));
-  registerAuthRoutes(app);
+  registerAuthRoutes(app, { slowdown });
 
   await registerStaticUi(baseApp, opts.panelDistDir);
 

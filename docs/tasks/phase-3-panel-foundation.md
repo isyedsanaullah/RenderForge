@@ -105,7 +105,7 @@
 **Verify:**
 - Unit/API tests confirm `POST` without `Origin` or with wrong `Origin` returns `403`, and repeated wrong logins trigger `429` after threshold.
 **Stop and ask if:** Local Vite dev proxy strips or alters the `Origin` header (configure Vite proxy with `changeOrigin: false` or forward exact `Origin`).
-- [ ] Done
+- [x] Done (`P3-T07`: added `plugins/origin-check.ts` enforcing `PANEL_ORIGIN` on mutating non-`/api/cron/*` routes (`403 FORBIDDEN_ORIGIN`) and `modules/auth/slowdown.ts` with 10s-capped exponential backoff + 20 req/15m IP rate limit (`429`); `origin-and-ratelimit.test.ts` + full suite `14/14` pass, `build`, `typecheck`, `lint` green)
 
 ### P3-T08 — Build immutable Audit module and GET /api/audit
 **Repo/folder:** `d:\projects\RenderForge\apps\api`   **Depends on:** P3-T06   **Size:** M

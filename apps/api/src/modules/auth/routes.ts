@@ -14,6 +14,7 @@ import {
   revokeSessionByHash,
   setSessionCookie,
 } from './session.js';
+import { LoginSlowdownTracker } from './slowdown.js';
 import { verifyTotpWithReplayCheck } from './totp.js';
 
 const loginBodySchema = z.object({
@@ -34,16 +35,33 @@ const reauthBodySchema = z.object({
   code: z.string().min(1),
 });
 
-export function registerAuthRoutes(app: AppInstance): void {
+const AUTH_RATE_LIMIT = {
+  max: 20,
+  timeWindow: '15 minutes',
+};
+
+export interface AuthRouteDeps {
+  slowdown: LoginSlowdownTracker;
+}
+
+export function registerAuthRoutes(app: AppInstance, deps: AuthRouteDeps): void {
+  const { slowdown } = deps;
+
   app.post(
     '/api/auth/login',
     {
+      config: {
+        rateLimit: AUTH_RATE_LIMIT,
+      },
       schema: {
         body: loginBodySchema,
       },
     },
     async (req, reply) => {
       const email = req.body.email.trim().toLowerCase();
+      const slowdownKey = `${req.ip ?? 'unknown'}:${email}`;
+      await slowdown.waitIfDelayed(slowdownKey);
+
       const rows = await app.db
         .select()
         .from(adminUsers)
@@ -52,14 +70,17 @@ export function registerAuthRoutes(app: AppInstance): void {
 
       const user = rows[0];
       if (!user || !user.isActive) {
+        slowdown.recordFailure(slowdownKey);
         throw new AppError(401, 'INVALID_CREDENTIALS', 'Invalid email or password');
       }
 
       const ok = await verifyPassword(user.passwordHash, req.body.password);
       if (!ok) {
+        slowdown.recordFailure(slowdownKey);
         throw new AppError(401, 'INVALID_CREDENTIALS', 'Invalid email or password');
       }
 
+      slowdown.reset(slowdownKey);
       const pending = await createPendingSession(app.db, {
         adminId: user.id,
         ip: req.ip ?? null,
@@ -78,6 +99,9 @@ export function registerAuthRoutes(app: AppInstance): void {
   app.post(
     '/api/auth/totp',
     {
+      config: {
+        rateLimit: AUTH_RATE_LIMIT,
+      },
       schema: {
         body: totpBodySchema,
       },
@@ -86,6 +110,8 @@ export function registerAuthRoutes(app: AppInstance): void {
       requirePendingSession(req);
       const admin = req.admin!;
       const pendingSession = req.adminSession!;
+      const slowdownKey = `${req.ip ?? 'unknown'}:${admin.email}`;
+      await slowdown.waitIfDelayed(slowdownKey);
 
       const users = await app.db
         .select()
@@ -94,6 +120,7 @@ export function registerAuthRoutes(app: AppInstance): void {
         .limit(1);
       const user = users[0];
       if (!user || !user.isActive) {
+        slowdown.recordFailure(slowdownKey);
         throw new AppError(401, 'UNAUTHORIZED', 'Account unavailable');
       }
 
@@ -137,9 +164,11 @@ export function registerAuthRoutes(app: AppInstance): void {
       }
 
       if (!authenticated) {
+        slowdown.recordFailure(slowdownKey);
         throw new AppError(401, 'INVALID_TOTP', 'Invalid authentication code');
       }
 
+      slowdown.reset(slowdownKey);
       const promoted = await promoteToVerifiedSession(app.db, {
         oldTokenHash: pendingSession.tokenHash,
         adminId: user.id,
