@@ -3,6 +3,7 @@ import Fastify from 'fastify';
 import { serializerCompiler, validatorCompiler, type ZodTypeProvider } from 'fastify-type-provider-zod';
 import { createDbClient, type RenderForgeDb } from '@renderforge/db';
 import { loadEnv, type AppEnv } from './env.js';
+import { uploadShopLogoToCloudinary, type LogoUploader } from './lib/cloudinary.js';
 import { registerErrorHandler } from './plugins/error-handler.js';
 import { registerOriginCheck } from './plugins/origin-check.js';
 import { registerSecurityPlugins } from './plugins/security.js';
@@ -13,6 +14,8 @@ import { registerAuditRoutes } from './modules/audit/routes.js';
 import { registerAuthRoutes } from './modules/auth/routes.js';
 import { LoginSlowdownTracker } from './modules/auth/slowdown.js';
 import { registerPlanRoutes } from './modules/plans/routes.js';
+import { registerShopRoutes } from './modules/shops/routes.js';
+import { registerUploadRoutes } from './modules/uploads/routes.js';
 
 export interface BuildAppOptions {
   env?: AppEnv;
@@ -20,6 +23,7 @@ export interface BuildAppOptions {
   panelDistDir?: string;
   slowdownBaseMs?: number;
   products?: ProductRegistry;
+  uploadLogo?: LogoUploader;
 }
 
 export async function buildApp(opts: BuildAppOptions = {}) {
@@ -65,6 +69,10 @@ export async function buildApp(opts: BuildAppOptions = {}) {
   baseApp.decorate('env', env);
   baseApp.decorate('db', db);
   baseApp.decorate('products', opts.products ?? createProductRegistry(env));
+  baseApp.decorate(
+    'uploadLogo',
+    opts.uploadLogo ?? ((input) => uploadShopLogoToCloudinary({ ...input, env }))
+  );
 
   baseApp.addHook('onClose', async () => {
     if (ownedSql) {
@@ -83,6 +91,8 @@ export async function buildApp(opts: BuildAppOptions = {}) {
   registerAuthRoutes(app, { slowdown });
   registerAuditRoutes(app);
   registerPlanRoutes(app);
+  registerUploadRoutes(app);
+  registerShopRoutes(app);
 
   await registerStaticUi(baseApp, opts.panelDistDir);
 
@@ -96,5 +106,6 @@ declare module 'fastify' {
     env: AppEnv;
     db: RenderForgeDb;
     products: ProductRegistry;
+    uploadLogo: LogoUploader;
   }
 }

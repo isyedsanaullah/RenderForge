@@ -197,7 +197,7 @@
 **Verify:**
 - Tests verify: `> 1 MB` or non-image file (including renamed `.txt` → `.png`) rejected on `/api/uploads/logo`; CNIC stored as `v1:` encrypted + masked in `GET /api/shops` + `GET .../cnic` requires fresh TOTP and writes `shop.cnic.viewed`; phone normalized to `923XXXXXXXXX`; protected shop reset returns `403`; Sync preserves filled onboarding fields.
 **Stop and ask if:** Cloudinary SDK fails under Vitest (mock `lib/cloudinary.ts` in tests, verify magic-byte check directly).
-- [ ] Done
+- [x] Done (`P4-T13`: built `lib/cloudinary.ts` (magic-byte PNG/JPEG/WebP detection), `lib/pkt-date.ts`, `modules/uploads/routes.ts` (`POST /api/uploads/logo`), and `modules/shops/` (CNIC `v1:` encrypt + mask + fresh-TOTP `GET /cnic` audit, PK `923XXXXXXXXX` normalization, provisioning + retry, protected guards `403 PROTECTED_SHOP`, safe sync); `shops-and-uploads.test.ts` + full suite `23/23` pass, `build`, `typecheck`, `lint` green)
 
 ### P4-T14 — Build Panel Billing & Dashboard API (payments, void, invoice seq, KPIs)
 **Repo/folder:** `d:\projects\RenderForge\apps\api`   **Depends on:** P4-T13   **Size:** L
