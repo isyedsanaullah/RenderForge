@@ -265,6 +265,7 @@ export async function createShopWithProvisioning(
     // CNIC is NEVER sent to product services
     const result = await adapter.createShop(
       {
+        panelShopId: provisionedRow.id,
         slug: input.slug,
         companyName: input.companyName,
         ownerName: input.ownerName,
@@ -359,6 +360,7 @@ export async function retryShopSyncOrProvisioning(
     try {
       const result = await adapter.createShop(
         {
+          panelShopId: shop.id,
           slug: shop.slug,
           companyName: shop.name,
           ownerName: shop.ownerName,

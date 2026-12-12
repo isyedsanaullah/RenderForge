@@ -7,6 +7,7 @@ export interface ActorCtx {
 }
 
 export interface CreateShopInput {
+  panelShopId?: string;
   slug: string;
   companyName: string;
   ownerName: string;
