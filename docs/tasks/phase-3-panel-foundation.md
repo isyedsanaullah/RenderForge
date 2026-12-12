@@ -48,7 +48,7 @@
 **Verify:**
 - Run `UPDATE` or `DELETE` on `audit_logs` connected as `rf_app` → PostgreSQL rejects with `permission denied for table audit_logs`.
 **Stop and ask if:** Drizzle migration generation omits the partial unique index, `invoice_seq`, or `rf_app` role grant script fails on Neon compatibility.
-- [ ] Done
+- [x] Done (`P3-T03`: implemented `@renderforge/db` Drizzle schema matching v4 §5, generated `0000_lively_barracuda.sql` + `0001_rf_app_role_grants.sql`, migrated both `renderforge_control` & `renderforge_test`, and verified `rf_app` can `INSERT` into `audit_logs` while `UPDATE`/`DELETE` fail with `permission denied for table audit_logs`; `build`, `typecheck`, `lint` green)
 
 ### P3-T04 — Build apps/api Fastify 5 skeleton, Zod env validation, static UI & multipart
 **Repo/folder:** `d:\projects\RenderForge\apps\api`   **Depends on:** P3-T03   **Size:** M
