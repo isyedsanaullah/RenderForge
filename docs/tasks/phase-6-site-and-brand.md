@@ -29,7 +29,7 @@
 **Verify:**
 - Visual PNG comparison confirms crisp edges and identical proportions to `assets/logo-src/WhatsApp Image 2026-12-12 at 6.38.23 PM.jpeg`.
 **Stop and ask if:** Any polygon angle or gap width differs noticeably from the source JPEG.
-- [ ] Done
+- [x] Done (`P6-T01`: created `rf-icon-light.svg` and `rf-icon-dark.svg` in `apps/site/public/brand/` and `apps/panel/public/brand/`, updated `apps/panel/src/components/BrandMark.tsx`, rendered PNG previews via `sharp` and visually verified crisp geometric match to `assets/logo-src/*.jpeg`)
 
 ### P6-T02 — Export favicons & app icons via scripts/brand-export.mjs + opengraph-image.tsx
 **Repo/folder:** `d:\projects\RenderForge`   **Depends on:** P6-T01   **Size:** S
