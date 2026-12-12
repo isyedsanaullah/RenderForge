@@ -76,7 +76,7 @@
 **Verify:**
 - `cd d:\projects\RenderForge\apps\api; npm test` → crypto and signing test suites pass; `docs/signing-spec.md` contains the fixed vector.
 **Stop and ask if:** Any ambiguity exists in query-string ordering or empty rawBody hashing (`sha256("")`).
-- [ ] Done
+- [x] Done (`P3-T05`: implemented `apps/api/src/lib/crypto.ts` (`v1:` AES-256-GCM) and `apps/api/src/lib/sign.ts` (HMAC-SHA256 + `timingSafeEqual` + `±60s` skew), documented 2 fixed test vectors in `docs/signing-spec.md`, verified `crypto-and-sign.test.ts` + `health.test.ts` (`8/8` pass), `build`, `typecheck`, `lint`)
 
 ### P3-T06 — Implement create-admin CLI and Argon2id + TOTP 2FA server-side session auth
 **Repo/folder:** `d:\projects\RenderForge\apps\api`   **Depends on:** P3-T05   **Size:** L
