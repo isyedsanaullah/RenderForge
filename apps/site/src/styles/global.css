@@ -1,0 +1,143 @@
+@import 'tailwindcss';
+@import '@fontsource-variable/inter';
+@import '@fontsource-variable/space-grotesk';
+@import '@fontsource-variable/jetbrains-mono';
+
+@layer base {
+  :root {
+    color-scheme: dark;
+    --font-sans: 'Inter Variable', ui-sans-serif, system-ui, sans-serif;
+    --font-display: 'Space Grotesk Variable', 'Inter Variable', ui-sans-serif, sans-serif;
+    --font-mono: 'JetBrains Mono Variable', ui-monospace, monospace;
+  }
+
+  html,
+  body {
+    margin: 0;
+    padding: 0;
+    background-color: #060609;
+    color: #f4f4f6;
+    font-family: var(--font-sans);
+    overflow-x: hidden;
+    -webkit-font-smoothing: antialiased;
+  }
+}
+
+.font-display {
+  font-family: var(--font-display);
+}
+
+.font-mono-code {
+  font-family: var(--font-mono);
+}
+
+/* Fixed 3D viewport stage */
+#forge-canvas {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100dvh;
+  z-index: 1;
+  display: block;
+  touch-action: pan-y;
+}
+
+/* Static CSS Foundry Rail Fallback (visible whenever WebGL fails or reduced-motion prefers) */
+.fallback-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse 65% 45% at 50% 35%, rgba(220, 38, 38, 0.14), transparent 70%),
+    linear-gradient(180deg, #060609 0%, #0a0a0f 55%, #060609 100%);
+}
+
+.fallback-rail-line {
+  position: fixed;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  width: 3px;
+  transform: translateX(-50%);
+  background: linear-gradient(
+    180deg,
+    rgba(220, 38, 38, 0.15) 0%,
+    rgba(239, 68, 68, 0.85) 50%,
+    rgba(249, 115, 22, 0.35) 100%
+  );
+  box-shadow: 0 0 22px rgba(239, 68, 68, 0.55);
+}
+
+/* When WebGL canvas is active, hide the CSS fallback rail and keep canvas clean */
+html[data-webgl='active'] .fallback-backdrop {
+  opacity: 0;
+}
+
+html[data-webgl='active'] #forge-canvas {
+  opacity: 1;
+}
+
+html[data-webgl='fallback'] #forge-canvas {
+  display: none;
+}
+
+/* In active WebGL mode, scroll track drives the 3D camera; HUD cards stay fixed over viewport */
+html[data-webgl='active'] .station-hud-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  pointer-events: none;
+}
+
+html[data-webgl='active'] .station-hud-layer button,
+html[data-webgl='active'] .station-hud-layer a,
+html[data-webgl='active'] .station-interactive {
+  pointer-events: auto;
+}
+
+/* Fallback mode turns station content into clean readable vertical cards along the CSS crimson rail */
+html[data-webgl='fallback'] #scroll-track {
+  position: relative;
+  z-index: 10;
+  height: auto !important;
+  min-height: 100dvh;
+  padding: 2.5rem 1rem 6rem;
+}
+
+html[data-webgl='fallback'] .opening-fallback-card,
+html[data-webgl='fallback'] .kap-fallback-shell {
+  display: block;
+}
+
+html[data-webgl='active'] .opening-fallback-card {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+}
+
+/* Subtle crimson glass surface */
+.forge-glass {
+  background: rgba(11, 11, 16, 0.82);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+}
+
+.forge-glass-crimson {
+  background: rgba(13, 10, 14, 0.88);
+  border: 1px solid rgba(239, 68, 68, 0.34);
+  box-shadow: 0 0 32px -12px rgba(220, 38, 38, 0.45);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-pulse,
+  .animate-bounce {
+    animation: none !important;
+  }
+}

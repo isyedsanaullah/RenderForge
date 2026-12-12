@@ -1,0 +1,658 @@
+---
+import '../styles/global.css';
+import {
+  ACTIVE_STATIONS,
+  OPENING_STATION,
+  OWNER_CONTACT,
+  buildProjectWhatsAppUrl,
+} from '../data/forge';
+
+const kap = ACTIVE_STATIONS[0]!;
+const kapWhatsAppUrl = buildProjectWhatsAppUrl(kap.name);
+const ogTitle = `${OWNER_CONTACT.name} — ${OWNER_CONTACT.title} | ${OWNER_CONTACT.brand}`;
+const ogDescription =
+  'The Forge Line: Interactive 3D foundry portfolio of Sanaullah, Full-Stack MERN Developer featuring KAP Inventory & POS.';
+---
+
+<!doctype html>
+<html lang="en" data-webgl="fallback">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#060609" />
+    <title>{ogTitle}</title>
+    <meta name="description" content={ogDescription} />
+    <meta property="og:title" content={ogTitle} />
+    <meta property="og:description" content={ogDescription} />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content={OWNER_CONTACT.domain} />
+    <meta property="og:image" content="/brand/icon-512.png" />
+    <link rel="icon" href="/favicon.ico" />
+    <link rel="apple-touch-icon" href="/apple-icon.png" />
+    <script is:inline>
+      // Switch immediately to active WebGL layout if Canvas/WebGL works cleanly
+      (function () {
+        try {
+          var c = document.createElement('canvas');
+          var gl = c.getContext('webgl2') || c.getContext('webgl') || c.getContext('experimental-webgl');
+          if (gl) {
+            document.documentElement.setAttribute('data-webgl', 'active');
+          }
+        } catch (e) {}
+      })();
+    </script>
+  </head>
+  <body class="bg-[#060609] text-zinc-100 selection:bg-red-600/40 selection:text-white">
+    <!-- CSS Crimson Rail Fallback (rendered automatically if WebGL fails or JS disabled) -->
+    <div class="fallback-backdrop" aria-hidden="true">
+      <div class="fallback-rail-line"></div>
+    </div>
+
+    <!-- Single Full-Screen 3D Foundry Canvas -->
+    <canvas id="forge-canvas" aria-hidden="true"></canvas>
+
+    <!-- Minimal Floating Controls: Pull-Back Map (Top-Right) & Contact FAB (Bottom-Right) -->
+    <button
+      id="map-toggle-btn"
+      type="button"
+      aria-expanded="false"
+      aria-controls="forge-map-overlay"
+      class="forge-glass-crimson fixed top-4 right-4 z-40 inline-flex items-center gap-2 rounded-full px-4 py-2 text-xs font-semibold tracking-wider text-zinc-100 uppercase transition hover:border-red-500/70 hover:text-white sm:top-6 sm:right-6"
+    >
+      <span class="inline-block h-2 w-2 rounded-full bg-red-500 shadow-[0_0_8px_#ef4444]"></span>
+      <span id="map-toggle-label">Forge Map</span>
+    </button>
+
+    <!-- Always-Visible Single Floating Contact Trigger -->
+    <div class="fixed right-4 bottom-4 z-40 flex flex-col items-end gap-2.5 sm:right-6 sm:bottom-6">
+      <div
+        id="contact-popover"
+        role="dialog"
+        aria-label="Contact Sanaullah"
+        hidden
+        class="forge-glass-crimson w-72 rounded-2xl p-4 shadow-2xl"
+      >
+        <div class="mb-3 flex items-center justify-between border-b border-white/10 pb-2.5">
+          <div class="flex items-center gap-2.5">
+            <img src="/brand/rf-icon-dark.svg" alt="" class="h-5 w-5" />
+            <div>
+              <p class="font-display text-sm font-bold text-white">{OWNER_CONTACT.name}</p>
+              <p class="text-[11px] text-zinc-400">{OWNER_CONTACT.title}</p>
+            </div>
+          </div>
+          <button
+            id="contact-close-btn"
+            type="button"
+            aria-label="Close contact options"
+            class="rounded-md px-2 py-1 text-xs text-zinc-400 hover:bg-white/10 hover:text-white"
+          >
+            ✕
+          </button>
+        </div>
+
+        <ul class="space-y-1.5 text-sm">
+          <li>
+            <a
+              href={`https://wa.me/${OWNER_CONTACT.whatsappNumber}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              class="flex items-center justify-between rounded-xl border border-red-500/25 bg-red-600/15 px-3 py-2.5 font-medium text-red-200 transition hover:border-red-500/50 hover:bg-red-600/25"
+            >
+              <span>WhatsApp</span>
+              <span class="font-mono-code text-xs text-red-300">{OWNER_CONTACT.whatsappDisplay}</span>
+            </a>
+          </li>
+          <li>
+            <a
+              href={`mailto:${OWNER_CONTACT.email}`}
+              class="flex items-center justify-between rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2 text-zinc-200 transition hover:border-white/25 hover:bg-white/[0.07]"
+            >
+              <span>Email</span>
+              <span class="font-mono-code truncate pl-2 text-xs text-zinc-400">{OWNER_CONTACT.email}</span>
+            </a>
+          </li>
+          <li>
+            <a
+              href={OWNER_CONTACT.githubUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              class="flex items-center justify-between rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2 text-zinc-200 transition hover:border-white/25 hover:bg-white/[0.07]"
+            >
+              <span>GitHub</span>
+              <span class="font-mono-code text-xs text-zinc-400">@isyedsanaullah</span>
+            </a>
+          </li>
+          <li>
+            <a
+              href={OWNER_CONTACT.linkedinUrl}
+              class="flex items-center justify-between rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2 text-zinc-200 transition hover:border-white/25 hover:bg-white/[0.07]"
+            >
+              <span>LinkedIn</span>
+              <span class="font-mono-code text-xs text-zinc-500">Profile</span>
+            </a>
+          </li>
+        </ul>
+      </div>
+
+      <button
+        id="contact-fab-btn"
+        type="button"
+        aria-expanded="false"
+        aria-controls="contact-popover"
+        class="inline-flex items-center gap-2.5 rounded-full border border-red-500/55 bg-red-600 px-4 py-2.5 text-xs font-semibold tracking-wide text-white shadow-[0_0_24px_rgba(220,38,38,0.45)] transition hover:bg-red-500"
+      >
+        <span>Contact</span>
+        <span class="font-mono-code text-[11px] text-red-100">WA · Email</span>
+      </button>
+    </div>
+
+    <!-- Aerial Pull-Back Station Map Overlay -->
+    <div
+      id="forge-map-overlay"
+      hidden
+      class="pointer-events-none fixed inset-0 z-30 flex items-end justify-center p-4 pb-20 sm:items-center sm:p-8"
+    >
+      <div class="forge-glass-crimson pointer-events-auto w-full max-w-xl rounded-2xl p-5">
+        <div class="mb-3 flex items-center justify-between">
+          <div>
+            <p class="font-mono-code text-[11px] tracking-widest text-red-400 uppercase">
+              Aerial Rail Overview
+            </p>
+            <h2 class="font-display text-lg font-bold text-white">Select a Station to Fly</h2>
+          </div>
+          <button
+            id="map-close-btn"
+            type="button"
+            class="rounded-lg border border-white/15 px-3 py-1.5 text-xs text-zinc-300 hover:bg-white/10"
+          >
+            Back to Rail
+          </button>
+        </div>
+
+        <div class="grid gap-2.5 sm:grid-cols-2">
+          <button
+            type="button"
+            data-fly-station="opening"
+            class="flex items-start gap-3 rounded-xl border border-white/10 bg-white/[0.03] p-3 text-left transition hover:border-red-500/50 hover:bg-red-500/10"
+          >
+            <span class="font-mono-code mt-0.5 rounded bg-red-500/20 px-1.5 py-0.5 text-xs font-semibold text-red-300">
+              {OPENING_STATION.stationNumber}
+            </span>
+            <div>
+              <p class="font-display text-sm font-semibold text-white">{OPENING_STATION.title}</p>
+              <p class="text-xs text-zinc-400">{OPENING_STATION.subtitle}</p>
+            </div>
+          </button>
+
+          <button
+            type="button"
+            data-fly-station="kap"
+            class="flex items-start gap-3 rounded-xl border border-red-500/35 bg-red-500/10 p-3 text-left transition hover:border-red-500/70 hover:bg-red-500/20"
+          >
+            <span class="font-mono-code mt-0.5 rounded bg-red-600/30 px-1.5 py-0.5 text-xs font-semibold text-red-200">
+              {kap.stationNumber}
+            </span>
+            <div>
+              <p class="font-display text-sm font-semibold text-white">{kap.name}</p>
+              <p class="text-xs text-zinc-300">{kap.status} · Separate Shop Vaults</p>
+            </div>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Scroll Track Driving GSAP ScrollTrigger Along The Forge Line -->
+    <main id="scroll-track" class="relative h-[220dvh]">
+      <!-- STATION 00: Opening Shot (Real HTML + 3D Foundry Monolith) -->
+      <section
+        id="opening"
+        data-station="opening"
+        aria-label="Opening Shot: Sanaullah, Full-Stack MERN Developer"
+        class="relative mx-auto flex min-h-dvh max-w-3xl flex-col items-center justify-end px-4 pb-10"
+      >
+        <!-- Real semantic HTML mirrored directly inside opening shot (screen-reader & fallback visible) -->
+        <div class="opening-fallback-card forge-glass-crimson mb-8 w-full rounded-2xl p-6 text-center">
+          <p class="font-mono-code text-xs tracking-widest text-red-400 uppercase">
+            Station 00 // {OPENING_STATION.railTitle}
+          </p>
+          <h1 class="font-display mt-2 text-3xl font-bold tracking-tight text-white sm:text-5xl">
+            {OWNER_CONTACT.name}
+          </h1>
+          <p class="mt-2 text-base font-medium text-zinc-300 sm:text-lg">{OWNER_CONTACT.title}</p>
+        </div>
+
+        <div
+          id="opening-scroll-cue"
+          class="station-interactive pointer-events-auto relative z-20 flex flex-col items-center gap-2 text-center"
+        >
+          <a
+            href="#kap"
+            data-fly-station="kap"
+            class="forge-glass inline-flex items-center gap-2 rounded-full px-4 py-2 text-xs font-medium text-zinc-200 transition hover:border-red-500/50 hover:text-white"
+          >
+            <span>Scroll or swipe along the rail</span>
+            <span class="text-red-400">↓</span>
+            <span class="font-mono-code text-zinc-400">01 KAP</span>
+          </a>
+        </div>
+      </section>
+
+      <!-- STATION 01: KAP Inventory & POS (Real HTML Dossier + Fixed 3D HUD & Exploded Callouts) -->
+      <section
+        id="kap"
+        data-station="kap"
+        aria-label="Station 01: KAP Inventory & POS"
+        class="station-hud-layer mx-auto max-w-6xl px-4 py-8 sm:px-6"
+      >
+        <!-- Compact Station Summary Card (shown in active rail view when docked at #kap) -->
+        <div
+          id="kap-rail-hud"
+          class="forge-glass-crimson kap-fallback-shell transition-opacity duration-300 lg:fixed lg:bottom-6 lg:left-6 lg:w-[26rem]"
+        >
+          <div class="p-5">
+            <div class="mb-2 flex flex-wrap items-center justify-between gap-2">
+              <span class="font-mono-code text-xs font-semibold tracking-wider text-red-400 uppercase">
+                Station {kap.stationNumber} // Shop Vaults
+              </span>
+              <span class="rounded-full border border-emerald-500/35 bg-emerald-500/15 px-2.5 py-0.5 text-[11px] font-medium text-emerald-300">
+                {kap.status}
+              </span>
+            </div>
+
+            <h2 class="font-display text-2xl font-bold text-white">{kap.name}</h2>
+            <p class="mt-1.5 text-sm leading-relaxed text-zinc-300">{kap.oneLinePitch}</p>
+
+            <p class="font-mono-code mt-3 text-[11px] text-zinc-400">
+              Tap the 3D shop vaults or press Explode Layers to inspect Screen / API / DB.
+            </p>
+
+            <div class="mt-4 flex flex-wrap gap-2">
+              <button
+                id="kap-explode-btn"
+                type="button"
+                class="rounded-xl border border-red-500/60 bg-red-600/20 px-3.5 py-2 text-xs font-semibold text-red-100 transition hover:bg-red-600/35"
+              >
+                Explode Layers
+              </button>
+              <button
+                id="kap-details-btn"
+                type="button"
+                aria-expanded="false"
+                aria-controls="kap-dossier"
+                class="rounded-xl border border-white/15 bg-white/[0.05] px-3.5 py-2 text-xs font-semibold text-zinc-200 transition hover:bg-white/10"
+              >
+                Project Dossier
+              </button>
+              <a
+                href={kapWhatsAppUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                class="rounded-xl border border-emerald-500/35 bg-emerald-500/15 px-3.5 py-2 text-xs font-semibold text-emerald-200 transition hover:bg-emerald-500/25"
+              >
+                Talk to me about this
+              </a>
+            </div>
+          </div>
+        </div>
+
+        <!-- Exploded Architecture Layer Callouts (displayed beside the 3D exploded KAP object) -->
+        <aside
+          id="kap-exploded-layers"
+          hidden
+          aria-label="KAP Exploded Architecture Layers"
+          class="station-interactive fixed inset-x-3 bottom-16 z-20 max-h-[54dvh] overflow-y-auto rounded-2xl p-3 sm:inset-x-auto sm:top-20 sm:bottom-auto sm:left-6 sm:max-h-[calc(100dvh-7rem)] sm:w-[27rem] sm:p-0"
+        >
+          <div class="mb-2.5 flex items-center justify-between gap-2 px-1">
+            <div>
+              <p class="font-mono-code text-[11px] font-semibold tracking-wider text-red-400 uppercase">
+                Exploded Architecture // {kap.name}
+              </p>
+            </div>
+            <button
+              id="kap-collapse-btn"
+              type="button"
+              class="forge-glass rounded-lg px-2.5 py-1 text-xs font-semibold text-zinc-200 hover:border-red-500/50"
+            >
+              Collapse ✕
+            </button>
+          </div>
+
+          <div class="space-y-2.5">
+            <article class="forge-glass-crimson rounded-xl p-3.5">
+              <div class="flex items-center gap-2">
+                <span class="font-mono-code rounded bg-red-500/20 px-1.5 py-0.5 text-[10px] text-red-300">
+                  TOP
+                </span>
+                <h3 class="font-display text-sm font-bold text-white">
+                  {kap.architecture.screen.layerName}
+                </h3>
+              </div>
+              <p class="mt-1 text-xs text-zinc-300">{kap.architecture.screen.summary}</p>
+              <ul class="mt-2 space-y-1 text-xs text-zinc-400">
+                {kap.architecture.screen.details.map((item) => (
+                  <li>• {item}</li>
+                ))}
+              </ul>
+            </article>
+
+            <article class="forge-glass-crimson rounded-xl p-3.5">
+              <div class="flex items-center gap-2">
+                <span class="font-mono-code rounded bg-amber-500/20 px-1.5 py-0.5 text-[10px] text-amber-300">
+                  MID
+                </span>
+                <h3 class="font-display text-sm font-bold text-white">
+                  {kap.architecture.api.layerName}
+                </h3>
+              </div>
+              <p class="mt-1 text-xs text-zinc-300">{kap.architecture.api.summary}</p>
+              <ul class="mt-2 space-y-1 text-xs text-zinc-400">
+                {kap.architecture.api.details.map((item) => (
+                  <li>• {item}</li>
+                ))}
+              </ul>
+            </article>
+
+            <article class="forge-glass-crimson rounded-xl p-3.5">
+              <div class="flex items-center gap-2">
+                <span class="font-mono-code rounded bg-red-600/30 px-1.5 py-0.5 text-[10px] text-red-200">
+                  BASE
+                </span>
+                <h3 class="font-display text-sm font-bold text-white">
+                  {kap.architecture.database.layerName}
+                </h3>
+              </div>
+              <p class="mt-1 text-xs text-zinc-300">{kap.architecture.database.summary}</p>
+              <ul class="mt-2 space-y-1 text-xs text-zinc-400">
+                {kap.architecture.database.details.map((item) => (
+                  <li>• {item}</li>
+                ))}
+              </ul>
+            </article>
+          </div>
+
+          <div class="mt-3 flex flex-wrap gap-2 px-1">
+            <button
+              id="kap-open-dossier-from-exploded"
+              type="button"
+              class="forge-glass rounded-xl px-3.5 py-2 text-xs font-semibold text-zinc-100 hover:border-white/30"
+            >
+              Read Full Details
+            </button>
+            <a
+              href={kapWhatsAppUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              class="rounded-xl border border-emerald-500/40 bg-emerald-500/15 px-3.5 py-2 text-xs font-semibold text-emerald-200 hover:bg-emerald-500/25"
+            >
+              Talk to me about this
+            </a>
+          </div>
+        </aside>
+
+        <!-- Complete Honest Project Dossier (Real Semantic HTML — Always Indexable & Readable) -->
+        <article
+          id="kap-dossier"
+          aria-label="KAP Inventory & POS Full Details"
+          class="forge-glass-crimson station-interactive mt-5 rounded-2xl p-6 text-sm text-zinc-200 lg:fixed lg:top-16 lg:right-6 lg:bottom-20 lg:mt-0 lg:w-[32rem] lg:overflow-y-auto"
+        >
+          <div class="flex items-start justify-between gap-4 border-b border-white/10 pb-4">
+            <div>
+              <p class="font-mono-code text-[11px] font-semibold tracking-wider text-red-400 uppercase">
+                Station {kap.stationNumber} · {kap.status}
+              </p>
+              <h3 class="font-display mt-1 text-xl font-bold text-white">{kap.name}</h3>
+              <p class="mt-1 text-xs text-zinc-400">{kap.oneLinePitch}</p>
+            </div>
+            <button
+              id="kap-dossier-close"
+              type="button"
+              aria-label="Close project dossier"
+              class="hidden rounded-lg border border-white/15 px-2.5 py-1 text-xs text-zinc-300 hover:bg-white/10 lg:inline-flex"
+            >
+              Close
+            </button>
+          </div>
+
+          <div class="mt-4 space-y-4">
+            <div>
+              <h4 class="font-mono-code text-xs font-semibold text-red-300 uppercase">Problem</h4>
+              <p class="mt-1 text-xs leading-relaxed text-zinc-300">{kap.problem}</p>
+            </div>
+
+            <div>
+              <h4 class="font-mono-code text-xs font-semibold text-red-300 uppercase">Solution</h4>
+              <p class="mt-1 text-xs leading-relaxed text-zinc-300">{kap.solution}</p>
+            </div>
+
+            <div>
+              <h4 class="font-mono-code text-xs font-semibold text-red-300 uppercase">Key Features</h4>
+              <ul class="mt-1.5 space-y-1 text-xs text-zinc-300">
+                {kap.keyFeatures.map((feat) => (
+                  <li>• {feat}</li>
+                ))}
+              </ul>
+            </div>
+
+            <div>
+              <h4 class="font-mono-code text-xs font-semibold text-red-300 uppercase">
+                Layered Architecture (Screen / API / Database)
+              </h4>
+              <div class="mt-1.5 space-y-2 text-xs text-zinc-300">
+                <div class="rounded-xl border border-white/10 bg-white/[0.02] p-2.5">
+                  <p class="font-semibold text-white">{kap.architecture.screen.layerName}</p>
+                  <p class="mt-0.5 text-zinc-400">{kap.architecture.screen.summary}</p>
+                </div>
+                <div class="rounded-xl border border-white/10 bg-white/[0.02] p-2.5">
+                  <p class="font-semibold text-white">{kap.architecture.api.layerName}</p>
+                  <p class="mt-0.5 text-zinc-400">{kap.architecture.api.summary}</p>
+                </div>
+                <div class="rounded-xl border border-white/10 bg-white/[0.02] p-2.5">
+                  <p class="font-semibold text-white">{kap.architecture.database.layerName}</p>
+                  <p class="mt-0.5 text-zinc-400">{kap.architecture.database.summary}</p>
+                </div>
+              </div>
+            </div>
+
+            <div>
+              <h4 class="font-mono-code text-xs font-semibold text-red-300 uppercase">Tech Stack</h4>
+              <div class="mt-1.5 flex flex-wrap gap-1.5">
+                {kap.techStack.map((tech) => (
+                  <span class="font-mono-code rounded-md border border-white/10 bg-white/[0.04] px-2 py-0.5 text-[11px] text-zinc-200">
+                    {tech}
+                  </span>
+                ))}
+              </div>
+            </div>
+
+            <div>
+              <h4 class="font-mono-code text-xs font-semibold text-red-300 uppercase">My Role</h4>
+              <p class="mt-1 text-xs leading-relaxed text-zinc-300">{kap.role}</p>
+            </div>
+
+            <div>
+              <h4 class="font-mono-code text-xs font-semibold text-red-300 uppercase">
+                Screenshots (Demo Data Only)
+              </h4>
+              <p class="mt-1 rounded-xl border border-dashed border-white/15 bg-white/[0.02] p-3 text-xs text-zinc-400">
+                {kap.screenshotsNote}
+              </p>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2 pt-2">
+              <a
+                href={kapWhatsAppUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                class="inline-flex items-center gap-2 rounded-xl border border-emerald-500/45 bg-emerald-500/20 px-4 py-2 text-xs font-semibold text-emerald-100 hover:bg-emerald-500/30"
+              >
+                Talk to me about this on WhatsApp
+              </a>
+            </div>
+          </div>
+        </article>
+      </section>
+    </main>
+
+    <script>
+      import { initFoundryScene, type StationId } from '../engine/foundryScene';
+
+      const canvas = document.getElementById('forge-canvas') as HTMLCanvasElement | null;
+      const scrollTrack = document.getElementById('scroll-track') as HTMLElement | null;
+      const scrollCue = document.getElementById('opening-scroll-cue');
+      const kapHud = document.getElementById('kap-rail-hud');
+      const kapExplodedAside = document.getElementById('kap-exploded-layers');
+      const kapDossier = document.getElementById('kap-dossier');
+      const mapOverlay = document.getElementById('forge-map-overlay');
+      const mapBtn = document.getElementById('map-toggle-btn');
+      const mapLabel = document.getElementById('map-toggle-label');
+      const mapCloseBtn = document.getElementById('map-close-btn');
+      const contactFab = document.getElementById('contact-fab-btn');
+      const contactPopover = document.getElementById('contact-popover');
+      const contactCloseBtn = document.getElementById('contact-close-btn');
+
+      let currentStation: StationId = window.location.hash === '#kap' ? 'kap' : 'opening';
+      let currentExploded = false;
+      let currentMap = false;
+      let dossierOpen = false;
+
+      function syncUi() {
+        const isWebGL = document.documentElement.getAttribute('data-webgl') === 'active';
+        if (!isWebGL) {
+          if (kapDossier) kapDossier.hidden = false;
+          if (kapHud) kapHud.hidden = false;
+          return;
+        }
+
+        if (scrollCue) {
+          scrollCue.style.opacity = currentStation === 'opening' && !currentMap ? '1' : '0';
+          scrollCue.style.pointerEvents = currentStation === 'opening' && !currentMap ? 'auto' : 'none';
+        }
+
+        if (kapHud) {
+          const showHud = currentStation === 'kap' && !currentExploded && !currentMap && !dossierOpen;
+          kapHud.style.opacity = showHud ? '1' : '0';
+          kapHud.style.pointerEvents = showHud ? 'auto' : 'none';
+        }
+
+        if (kapExplodedAside) {
+          kapExplodedAside.hidden = !(currentExploded && !currentMap && !dossierOpen);
+        }
+
+        if (kapDossier) {
+          kapDossier.hidden = !dossierOpen;
+        }
+
+        if (mapOverlay) {
+          mapOverlay.hidden = !currentMap;
+        }
+        if (mapBtn && mapLabel) {
+          mapBtn.setAttribute('aria-expanded', String(currentMap));
+          mapLabel.textContent = currentMap ? 'Back to Rail' : 'Forge Map';
+        }
+      }
+
+      if (canvas && scrollTrack) {
+        // Hide dossier initially ONLY in active WebGL mode (kept visible in fallback CSS/no-JS)
+        if (document.documentElement.getAttribute('data-webgl') === 'active' && kapDossier) {
+          kapDossier.hidden = true;
+        }
+
+        const controller = initFoundryScene(canvas, scrollTrack, {
+          onProfile: (p) => {
+            if (!p.enableWebGL) {
+              document.documentElement.setAttribute('data-webgl', 'fallback');
+              syncUi();
+            }
+          },
+          onStationChange: (station) => {
+            currentStation = station;
+            if (station !== 'kap') {
+              dossierOpen = false;
+            }
+            if (window.location.hash !== `#${station}`) {
+              history.replaceState(null, '', `#${station}`);
+            }
+            syncUi();
+          },
+          onExplodedChange: (stationId) => {
+            currentExploded = stationId === 'kap';
+            if (currentExploded) dossierOpen = false;
+            syncUi();
+          },
+          onMapChange: (open) => {
+            currentMap = open;
+            if (open) dossierOpen = false;
+            syncUi();
+          },
+        });
+
+        syncUi();
+
+        document.getElementById('kap-explode-btn')?.addEventListener('click', () => {
+          controller.setExploded(true);
+        });
+        document.getElementById('kap-collapse-btn')?.addEventListener('click', () => {
+          controller.setExploded(false);
+        });
+        document.getElementById('kap-details-btn')?.addEventListener('click', () => {
+          dossierOpen = true;
+          syncUi();
+        });
+        document
+          .getElementById('kap-open-dossier-from-exploded')
+          ?.addEventListener('click', () => {
+            dossierOpen = true;
+            syncUi();
+          });
+        document.getElementById('kap-dossier-close')?.addEventListener('click', () => {
+          dossierOpen = false;
+          syncUi();
+        });
+
+        mapBtn?.addEventListener('click', () => {
+          controller.setMapOpen(!currentMap);
+        });
+        mapCloseBtn?.addEventListener('click', () => {
+          controller.setMapOpen(false);
+        });
+
+        document.querySelectorAll<HTMLElement>('[data-fly-station]').forEach((el) => {
+          el.addEventListener('click', (e) => {
+            const target = el.dataset.flyStation as StationId | undefined;
+            if (!target) return;
+            e.preventDefault();
+            controller.flyToStation(target);
+          });
+        });
+
+        window.addEventListener('keydown', (e) => {
+          if (e.key === 'Escape') {
+            if (dossierOpen) {
+              dossierOpen = false;
+              syncUi();
+            } else if (currentExploded) {
+              controller.setExploded(false);
+            } else if (currentMap) {
+              controller.setMapOpen(false);
+            } else if (contactPopover && !contactPopover.hidden) {
+              contactPopover.hidden = true;
+              contactFab?.setAttribute('aria-expanded', 'false');
+            }
+          }
+        });
+
+        window.addEventListener('beforeunload', () => controller.dispose());
+      }
+
+      const toggleContact = (force?: boolean) => {
+        if (!contactPopover || !contactFab) return;
+        const nextOpen = force !== undefined ? force : contactPopover.hidden;
+        contactPopover.hidden = !nextOpen;
+        contactFab.setAttribute('aria-expanded', String(nextOpen));
+      };
+
+      contactFab?.addEventListener('click', () => toggleContact());
+      contactCloseBtn?.addEventListener('click', () => toggleContact(false));
+    </script>
+  </body>
+</html>
