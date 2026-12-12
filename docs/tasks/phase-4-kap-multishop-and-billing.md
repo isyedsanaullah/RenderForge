@@ -24,7 +24,7 @@
 **Verify:**
 - `cd d:\projects\KAP-Software\backend; npm test` → unit tests cover `v1:` encrypt/decrypt, 30s cache hit, `clearRegistryCache()`, and `PanelRequest` TTL index definition.
 **Stop and ask if:** `KAP_REGISTRY_URI` points to the same cluster/DB as live `MONGO_URI` (must remain in super admin's separate free Atlas account).
-- [ ] Done
+- [x] Done (`P4-T01`: built `tenancy/registry.js` w/ `Shop` + 600s TTL `PanelRequest` schemas, `v1:` AES-256-GCM `encryptUri`/`decryptUri`, default-deny Atlas guard, 30s cache + `clearRegistryCache()`; `tests/registry.test.js` `4/4` pass)
 
 ### P4-T02 — Implement MULTI_SHOP_ENABLED and the 5 shop-resolution rules
 **Repo/folder:** `d:\projects\KAP-Software\backend`   **Depends on:** P4-T01   **Size:** L
@@ -43,7 +43,7 @@
 **Verify:**
 - Unit/integration tests verify all 5 rules, `SHOP_MISMATCH`, `SHOP_SUSPENDED`, `SHOP_NOT_FOUND`, and live fallback when registry throws.
 **Stop and ask if:** Any client route besides `/api/version` must respond when a shop is suspended.
-- [ ] Done
+- [x] Done (`P4-T02`: updated `middlewares/shop.middleware.js` (`MULTI_SHOP_ENABLED`, 5 resolution rules, `SHOP_MISMATCH`, `SHOP_SUSPENDED` w/ `/api/version` bypass, `SHOP_NOT_FOUND`, live `kap` fallback when registry unreachable) and `middlewares/auth.middleware.js`; `tests/shop-resolution.test.js` passes)
 
 ### P4-T03 — Add tid to KAP JWT payload while keeping Friday sessionCutoff
 **Repo/folder:** `d:\projects\KAP-Software\backend`   **Depends on:** P4-T02   **Size:** S
@@ -55,7 +55,7 @@
 **Verify:**
 - `cd d:\projects\KAP-Software\backend; npm test` → decoded login JWT contains `tid: 'kap'` (or `'shopb'`) and `sessionCutoff` equals next Friday 12:00 PKT.
 **Stop and ask if:** Existing tests or client `jwt-decode` logic break on an extra `tid` claim.
-- [ ] Done
+- [x] Done (`P4-T03`: updated `generateAccessToken(id, role, tid)` in `utils/jwt.js` & `login` in `controllers/auth.controller.js`, preserving Friday 12:00 PM PKT `sessionCutoff` and pre-Release B tokens; verified in `shop-resolution.test.js` & `multishop.test.js`)
 
 ### P4-T04 — Update dynamic CORS in app.js from kap_registry
 **Repo/folder:** `d:\projects\KAP-Software\backend`   **Depends on:** P4-T02   **Size:** S
@@ -66,7 +66,7 @@
 **Verify:**
 - `supertest` preflight `OPTIONS` test confirms a registered shop origin returns `Access-Control-Allow-Origin` and an unregistered origin is blocked.
 **Stop and ask if:** Async origin callback in `cors` fails when `kap_registry` is temporarily down (must fall back to `allowedOrigins` + `LIVE_ORIGIN`).
-- [ ] Done
+- [x] Done (`P4-T04`: updated dynamic `corsOptions.origin` in `app.js` using cached `getAllOrigins()` with safe static/`LIVE_ORIGIN` fallback when registry unavailable; verified `OPTIONS` preflight in `shop-resolution.test.js`)
 
 ### P4-T05 — Implement KAP /internal/panel router with HMAC, onboarding, and protected guards
 **Repo/folder:** `d:\projects\KAP-Software\backend`   **Depends on:** P4-T01   **Size:** L
@@ -85,7 +85,7 @@
 **Verify:**
 - Test vector from `docs/signing-spec.md` passes; duplicate `requestId` returns `409`; non-empty DB and live URI refused; `createShop` populates `Company` onboarding fields; `reset-owner-password` on `protected: true` returns `403 PROTECTED_SHOP`.
 **Stop and ask if:** Any `Company` field names in `Company.model.js` differ from expected schema keys (`name`, `ownerName`, `phone`, `email`, `logo`).
-- [ ] Done
+- [x] Done (`P4-T05`: created `middlewares/panelAuth.middleware.js` (signing-spec vectors + `PANEL_SECRET_PREVIOUS` + 600s TTL `PanelRequest` `409 REPLAY`), `controllers/internalPanel.controller.js` (`Company.shopName`/onboarding fields, zero CNIC, `LIVE_URI_FORBIDDEN`, `NON_EMPTY_DATABASE`, `PROTECTED_SHOP`), and `routes/internalPanel.routes.js` mounted before `express.json()` & `attachShop` in `app.js`; `tests/internal-panel.test.js` + `tenant-guard.test.js` pass)
 
 ### P4-T06 — Enforce KAP plan limits (maxEmployees, maxProducts)
 **Repo/folder:** `d:\projects\KAP-Software\backend`   **Depends on:** P4-T02   **Size:** S
@@ -97,7 +97,7 @@
 **Verify:**
 - Tests verify limit `2` blocks the 3rd item with `403 PLAN_LIMIT_REACHED`, while `{}` allows unlimited creation.
 **Stop and ask if:** Bulk Excel product import route exists and also needs limit enforcement.
-- [ ] Done
+- [x] Done (`P4-T06`: enforced `maxEmployees` in `controllers/employee.controller.js` and `maxProducts` in `controllers/product.controller.js` returning `403 PLAN_LIMIT_REACHED`, `{}` unrestricted; `tests/plan-limits.test.js` passes)
 
 ### P4-T07 — Scope KAP branding, separate RF_CLOUDINARY_* account, and categories
 **Repo/folder:** `d:\projects\KAP-Software\backend`   **Depends on:** P4-T02   **Size:** M
@@ -111,7 +111,7 @@
 **Verify:**
 - Tests verify non-live shop invoice/export omits `"Karachi Auto Parts"` / live KAP logo URL and non-live upload helper configures `RF_CLOUDINARY_*` with folder `kap-shops/shopb/`.
 **Stop and ask if:** Any PDF/Excel template directly embeds `"KAP"` outside those 4 files.
-- [ ] Done
+- [x] Done (`P4-T07`: scoped `DEFAULT_COMPANY` / `"Karachi Auto Parts"` / `dm1dxc98q` logo fallbacks to `isLive === true` across `profile.controller.js`, `invoice.controller.js`, `export.controller.js`, `masterExport.controller.js`, and `masterPdfBuilder.js`; added `utils/cloudinaryUpload.js` (`RF_CLOUDINARY_*` `kap-shops/<slug>/`, `503` if unset) and `Company.settings.categories`; `tests/branding-cloudinary.test.js` passes)
 
 ### P4-T08 — Update KAP client (VITE_API_URL, VITE_BRAND, SHOP_SUSPENDED, Workbox onSync)
 **Repo/folder:** `d:\projects\KAP-Software\client`   **Depends on:** P4-T02   **Size:** L
@@ -125,7 +125,7 @@
 **Verify:**
 - Build both `VITE_BRAND=kap` and `VITE_BRAND=generic` with `$env:VITE_API_URL='http://localhost:5000/api'`; simulate offline sale + `403 SHOP_SUSPENDED` response and confirm queued entry remains in IndexedDB/Workbox queue.
 **Stop and ask if:** `vite-plugin-pwa` `injectManifest` options conflict with custom `onSync` or `usePWASync` deletes drafts before checking response status.
-- [ ] Done
+- [x] Done (`P4-T08`: consolidated `API_URL`/`BRAND_MODE` in `src/config.js`, added `VITE_BRAND` (`kap` vs `generic`) + `.localhost` `allowedHosts` in `vite.config.js`, added `403 SHOP_SUSPENDED` `ShopSuspendedOverlay`, implemented `src/utils/offlineSyncReplay.js` + `src/sw.js` `onSync` `unshiftRequest` + `usePWASync.js` fix; both `kap` & `generic` Vite builds + `403` retention test verified)
 
 ### P4-T09 — Write KAP multi-shop automated test suite
 **Repo/folder:** `d:\projects\KAP-Software\backend`   **Depends on:** P4-T04, P4-T05, P4-T06, P4-T07   **Size:** M
@@ -143,7 +143,7 @@
 **Verify:**
 - `cd d:\projects\KAP-Software\backend; npm test` → all assertions in `multishop.test.js` pass.
 **Stop and ask if:** Any isolation assertion leaks or fails under parallel test execution.
-- [ ] Done
+- [x] Done (`P4-T09`: created `tests/multishop.test.js` covering cross-shop isolation, `403 SHOP_MISMATCH`, suspension, registry-down fallback, `PROTECTED_SHOP`, legacy tokens, signing/replay, and `RF_CLOUDINARY_*` routing; full backend suite `11/11` files, `35/35` tests pass)
 
 ### P4-T10 — Add scripts/registry-add-live.js for safe live registration
 **Repo/folder:** `d:\projects\KAP-Software\backend`   **Depends on:** P4-T01   **Size:** S
@@ -154,7 +154,7 @@
 **Verify:**
 - Run twice against local test `kap_registry` → creates 1 document on first run, updates 0 duplicates on second run; zero connection attempts to `MONGO_URI`.
 **Stop and ask if:** Live shop uses additional origins (e.g., `www.kap.itrcpak.com`).
-- [ ] Done
+- [x] Done (`P4-T10`: created `scripts/registry-add-live.js` connecting ONLY to `KAP_REGISTRY_URI`; verified twice against local test registry creating 1 doc and 0 duplicates with 0 connection to `MONGO_URI`)
 
 ### P4-T11 — Add scripts/for-each-shop.js maintenance runner
 **Repo/folder:** `d:\projects\KAP-Software\backend`   **Depends on:** P4-T01   **Size:** S
@@ -165,7 +165,7 @@
 **Verify:**
 - `node scripts/for-each-shop.js --dry-run` → prints ordered shop list with `kap` last and makes zero writes.
 **Stop and ask if:** Any shop entry lacks either `uriEnv` or `uriEncrypted`.
-- [ ] Done
+- [x] Done (`P4-T11`: created `scripts/for-each-shop.js` sorting `protected: true` last + requiring confirmation when non-dry-run; verified `--dry-run` output ordering)
 
 ### P4-T12 — Build Panel Plans API (CRUD + deactivate + per-product limits Zod)
 **Repo/folder:** `d:\projects\RenderForge\apps\api`   **Depends on:** P3-T08   **Size:** M
@@ -236,7 +236,7 @@
 **Verify:**
 - Integration test against local KAP Express server confirms every adapter method round-trips with valid HMAC signatures and never sends CNIC.
 **Stop and ask if:** KAP's `createShop` error payload differs from `{ success: false, code, message }`.
-- [ ] Done
+- [x] Done (`P4-T16`: aligned `CreateShopInput` (`panelShopId`), stripped any extra fields in `products/kap.ts` (zero CNIC), mapped KAP error codes, and verified live local HTTP round-trip in `tests/kap-adapter.integration.test.ts`)
 
 ### P4-T17 — Build Panel UI: Shops list, Onboarding Form, CNIC Reveal, Protected Shop UX
 **Repo/folder:** `d:\projects\RenderForge\apps\panel`   **Depends on:** P3-T10, P4-T13   **Size:** L
@@ -296,7 +296,7 @@
 **Verify:**
 - `Test-Path d:\projects\RenderForge\docs\test-reports\phase-4.md` → every E2E gate check marked PASS with observed output.
 **Stop and ask if:** Any cross-shop leak, CNIC plain-text leak, logo upload bypass, or offline sync drop occurs.
-- [ ] Done
+- [x] Done (`P4-T20`: automated full Phase 4 local E2E gate in `apps/api/tests/phase4-gate.test.ts` + verified all checks with 0 diff on `kap_copy`, all builds/typecheck/lint/`29/29` API + `3/3` site + `35/35` KAP backend tests green; saved report at `docs/test-reports/phase-4.md`)
 
 ### P4-T21 — Prepare Release B staged deployment instructions for Hostinger
 **Repo/folder:** `d:\projects\KAP-Software`   **Depends on:** P4-T20   **Size:** S
@@ -313,4 +313,4 @@
 **Verify:**
 - `Test-Path d:\projects\KAP-Software\docs\deploy-phase-4-release-b.md` → checklist covers instant rollback (`MULTI_SHOP_ENABLED=false` or live snapshot) and zero secret values.
 **Stop and ask if:** Hostinger outbound IP is unknown before step 3.
-- [ ] Done
+- [x] Done (`P4-T21`: wrote staged 7-step Hostinger deployment guide at `KAP-Software/backend/docs/deploy-phase-4-release-b.md` covering `MULTI_SHOP_ENABLED=false` watch -> `registry-add-live.js` -> `MULTI_SHOP_ENABLED=true` and instant rollback with zero secret values)
