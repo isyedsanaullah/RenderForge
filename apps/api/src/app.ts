@@ -8,6 +8,7 @@ import { registerOriginCheck } from './plugins/origin-check.js';
 import { registerSecurityPlugins } from './plugins/security.js';
 import { registerSessionPlugin } from './plugins/session.js';
 import { registerStaticUi } from './plugins/static-ui.js';
+import { registerAuditRoutes } from './modules/audit/routes.js';
 import { registerAuthRoutes } from './modules/auth/routes.js';
 import { LoginSlowdownTracker } from './modules/auth/slowdown.js';
 
@@ -76,6 +77,7 @@ export async function buildApp(opts: BuildAppOptions = {}) {
   const app = baseApp.withTypeProvider<ZodTypeProvider>();
   app.get('/api/health', async () => ({ ok: true }));
   registerAuthRoutes(app, { slowdown });
+  registerAuditRoutes(app);
 
   await registerStaticUi(baseApp, opts.panelDistDir);
 

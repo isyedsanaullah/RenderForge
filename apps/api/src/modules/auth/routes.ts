@@ -3,6 +3,8 @@ import { adminRecoveryCodes, adminSessions, adminUsers, and, eq, isNull } from '
 import type { AppInstance } from '../../app.js';
 import { decryptSecret } from '../../lib/crypto.js';
 import { AppError } from '../../lib/errors.js';
+import { AUDIT_ACTIONS } from '../audit/schema.js';
+import { recordAudit } from '../audit/service.js';
 import { verifyPassword, verifyRecoveryCode } from './passwords.js';
 import {
   clearSessionCookie,
@@ -71,12 +73,27 @@ export function registerAuthRoutes(app: AppInstance, deps: AuthRouteDeps): void 
       const user = rows[0];
       if (!user || !user.isActive) {
         slowdown.recordFailure(slowdownKey);
+        await recordAudit(app.db, {
+          actor: 'admin',
+          action: AUDIT_ACTIONS.AUTH_LOGIN_FAILED,
+          details: { email, reason: !user ? 'unknown_email' : 'inactive' },
+          ip: req.ip ?? null,
+          requestId: req.id,
+        });
         throw new AppError(401, 'INVALID_CREDENTIALS', 'Invalid email or password');
       }
 
       const ok = await verifyPassword(user.passwordHash, req.body.password);
       if (!ok) {
         slowdown.recordFailure(slowdownKey);
+        await recordAudit(app.db, {
+          actor: 'admin',
+          adminId: user.id,
+          action: AUDIT_ACTIONS.AUTH_LOGIN_FAILED,
+          details: { email, reason: 'bad_password' },
+          ip: req.ip ?? null,
+          requestId: req.id,
+        });
         throw new AppError(401, 'INVALID_CREDENTIALS', 'Invalid email or password');
       }
 
@@ -165,6 +182,14 @@ export function registerAuthRoutes(app: AppInstance, deps: AuthRouteDeps): void 
 
       if (!authenticated) {
         slowdown.recordFailure(slowdownKey);
+        await recordAudit(app.db, {
+          actor: 'admin',
+          adminId: user.id,
+          action: AUDIT_ACTIONS.AUTH_TOTP_FAILED,
+          details: { method: req.body.code ? 'totp' : 'recovery_code' },
+          ip: req.ip ?? null,
+          requestId: req.id,
+        });
         throw new AppError(401, 'INVALID_TOTP', 'Invalid authentication code');
       }
 
@@ -175,6 +200,15 @@ export function registerAuthRoutes(app: AppInstance, deps: AuthRouteDeps): void 
         ip: req.ip ?? null,
         userAgent: req.headers['user-agent'] ?? null,
         now,
+      });
+
+      await recordAudit(app.db, {
+        actor: 'admin',
+        adminId: user.id,
+        action: AUDIT_ACTIONS.AUTH_LOGIN_SUCCESS,
+        details: { method: req.body.code ? 'totp' : 'recovery_code' },
+        ip: req.ip ?? null,
+        requestId: req.id,
       });
 
       setSessionCookie(reply, app.env, promoted.token, promoted.expiresAt);
@@ -241,6 +275,14 @@ export function registerAuthRoutes(app: AppInstance, deps: AuthRouteDeps): void 
   app.post('/api/auth/logout', async (req, reply) => {
     if (req.adminSession) {
       await revokeSessionByHash(app.db, req.adminSession.tokenHash);
+      await recordAudit(app.db, {
+        actor: 'admin',
+        adminId: req.admin?.id ?? null,
+        action: AUDIT_ACTIONS.AUTH_LOGOUT,
+        details: { scope: 'single' },
+        ip: req.ip ?? null,
+        requestId: req.id,
+      });
     }
     clearSessionCookie(reply, app.env);
     return reply.code(200).send({ ok: true });
@@ -249,6 +291,14 @@ export function registerAuthRoutes(app: AppInstance, deps: AuthRouteDeps): void 
   app.post('/api/auth/logout-all', async (req, reply) => {
     requireAdmin(req);
     await revokeAllAdminSessions(app.db, req.admin!.id);
+    await recordAudit(app.db, {
+      actor: 'admin',
+      adminId: req.admin!.id,
+      action: AUDIT_ACTIONS.AUTH_LOGOUT,
+      details: { scope: 'all' },
+      ip: req.ip ?? null,
+      requestId: req.id,
+    });
     clearSessionCookie(reply, app.env);
     return reply.code(200).send({ ok: true });
   });

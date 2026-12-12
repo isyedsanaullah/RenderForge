@@ -117,7 +117,7 @@
 **Verify:**
 - Login success/failure writes rows to `audit_logs` and `GET /api/audit` returns cursor-paginated entries.
 **Stop and ask if:** Any audit action name mismatches v4 or test assertions.
-- [ ] Done
+- [x] Done (`P3-T08`: built `modules/audit/*` (`schema.ts` with 17 v4 action constants, `repo.ts` with keyset cursor pagination, `service.ts`, `routes.ts` for `GET /api/audit`), wired `auth.login.success`/`failed`, `auth.totp.failed`, and `auth.logout` into `modules/auth/routes.ts`; `audit.test.ts` + full suite `15/15` pass, `build`, `typecheck`, `lint` green)
 
 ### P3-T09 — Create product adapter interface, signed HTTP client, fake adapter, and optional registry
 **Repo/folder:** `d:\projects\RenderForge\apps\api`   **Depends on:** P3-T05   **Size:** M
