@@ -89,7 +89,7 @@
 **Verify:**
 - Unit/route test mocks `nodemailer` transport and verifies: valid submission sends email with `replyTo`, filled honeypot skips transport, and 6th request from same IP returns `429`.
 **Stop and ask if:** User prefers Resend API instead of SMTP (env uses Nodemailer SMTP per `Portfolio`).
-- [ ] Done
+- [x] Done (`P6-T05`: built `src/lib/contact.ts` (`contactPayloadSchema`, `ContactRateLimiter` 5/hr/IP, `company_website` silent honeypot, Nodemailer `replyTo: email`) and `POST /api/contact`; `contact.test.ts` `3/3` pass, `typecheck` & `lint` green)
 
 ### P6-T06 — Add SEO metadata, sitemap, robots.txt, JSON-LD, and run Lighthouse audit
 **Repo/folder:** `d:\projects\RenderForge\apps\site`   **Depends on:** P6-T04, P6-T05   **Size:** S
