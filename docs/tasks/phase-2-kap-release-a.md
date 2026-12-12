@@ -22,7 +22,7 @@
 **Verify:**
 - `cd d:\projects\KAP-Software\backend; npm test` → passes `health.test.js` without needing network or Docker.
 **Stop and ask if:** `mongodb-memory-server` binary download fails on Windows or `app.js` throws at import time.
-- [ ] Done
+- [x] Done (`5e07d8c` — installed Vitest + Supertest + `mongodb-memory-server`, configured local `SystemBinary` fallback, `health.test.js` passing)
 
 ### P2-T02 — Refactor all 10 models to export schemas + add registerModels(conn)
 **Repo/folder:** `d:\projects\KAP-Software\backend`   **Depends on:** P2-T01   **Size:** M
@@ -34,7 +34,7 @@
 **Verify:**
 - `cd d:\projects\KAP-Software\backend; npm test` → `models.test.js` passes with exact collection name parity.
 **Stop and ask if:** Any model file contains custom static/instance methods or hooks that depend on `mongoose.model(...)` directly.
-- [ ] Done
+- [x] Done (`e12a8be` — all 10 `models/*.model.js` export schemas; `models/index.js` exports `registerModels(conn)`; `models.test.js` verifies exact live collection names)
 
 ### P2-T03 — Create tenancy/connections.js with default-deny Atlas guard & bufferCommands disabled
 **Repo/folder:** `d:\projects\KAP-Software\backend`   **Depends on:** P2-T02   **Size:** M
@@ -51,7 +51,7 @@
 **Verify:**
 - `cd d:\projects\KAP-Software\backend; npm test` → connection manager + default-deny Atlas guard tests pass.
 **Stop and ask if:** Existing `config/db.js` uses options incompatible with `mongoose.createConnection`.
-- [ ] Done
+- [x] Done (`0f116f5` — `tenancy/connections.js` disables `bufferCommands`, enforces `KAP_ENV === 'production'` default-deny Atlas guard with `autoIndex: false` / `autoCreate: false`, and passes `connections.test.js`)
 
 ### P2-T04 — Add attachShop middleware, guard seed.js, and remove global mongoose.connect()
 **Repo/folder:** `d:\projects\KAP-Software\backend`   **Depends on:** P2-T03   **Size:** M
@@ -64,7 +64,7 @@
 **Verify:**
 - `Select-String -Path d:\projects\KAP-Software\backend\*.js, d:\projects\KAP-Software\backend\*\*.js -Pattern 'config/db'` → zero matches; `seed.js` throws on `mongodb.net`; `npm test` passes.
 **Stop and ask if:** Any script other than `seed.js` imports `config/db.js`.
-- [ ] Done
+- [x] Done (`6bb3096` — added `middlewares/shop.middleware.js`, updated `app.js` and `seed.js` with unconditional Atlas refusal, removed `config/db.js`, 6 tests pass)
 
 ### P2-T05 — Update auth.middleware.js and auth.controller.js to use req.models and req.db
 **Repo/folder:** `d:\projects\KAP-Software\backend`   **Depends on:** P2-T04   **Size:** M
@@ -75,7 +75,7 @@
 **Verify:**
 - `Select-String -Path d:\projects\KAP-Software\backend\middlewares\auth.middleware.js, d:\projects\KAP-Software\backend\controllers\auth.controller.js -Pattern 'models/|mongoose\.connection'` → zero matches.
 **Stop and ask if:** Error payloads or status codes in `auth.middleware.js` / `auth.controller.js` differ from expected client codes.
-- [ ] Done
+- [x] Done (`46e94e7` — updated `auth.middleware.js` and `auth.controller.js` to `req.models` and `req.db.readyState`, zero `models/` or `mongoose.connection` refs)
 
 ### P2-T06 — Refactor controller batch 1 (auth, session, employee, profile) + auditLogger
 **Repo/folder:** `d:\projects\KAP-Software\backend`   **Depends on:** P2-T05   **Size:** M
@@ -86,7 +86,7 @@
 **Verify:**
 - `Select-String -Path d:\projects\KAP-Software\backend\controllers\session.controller.js, d:\projects\KAP-Software\backend\controllers\employee.controller.js, d:\projects\KAP-Software\backend\controllers\profile.controller.js, d:\projects\KAP-Software\backend\utils\auditLogger.js -Pattern 'models/'` → zero matches.
 **Stop and ask if:** Any helper function inside these files calls another module that expects global models.
-- [ ] Done
+- [x] Done (`988f11d` — refactored `utils/auditLogger.js` plus `session`, `employee`, and `profile` controllers to `req.models` / `models` parameter)
 
 ### P2-T07 — Refactor controller batch 2 (product, customer, sale, checkDue, notification)
 **Repo/folder:** `d:\projects\KAP-Software\backend`   **Depends on:** P2-T06   **Size:** L
@@ -97,7 +97,7 @@
 **Verify:**
 - `Select-String -Path d:\projects\KAP-Software\backend\controllers\product.controller.js, d:\projects\KAP-Software\backend\controllers\customer.controller.js, d:\projects\KAP-Software\backend\controllers\sale.controller.js, d:\projects\KAP-Software\backend\controllers\checkDue.controller.js, d:\projects\KAP-Software\backend\controllers\notification.controller.js -Pattern 'models/'` → zero matches.
 **Stop and ask if:** Any `checkDue` or notification helper runs outside a request context (e.g., via `setInterval`) without an explicit connection.
-- [ ] Done
+- [x] Done (`e2b13ef` — refactored `notification`, `checkDue`, `product`, `customer`, and `sale` controllers to `req.models` / `models`, zero `models/` refs)
 
 ### P2-T08 — Refactor controller batch 3 (analytics, sync, export, masterExport, invoice)
 **Repo/folder:** `d:\projects\KAP-Software\backend`   **Depends on:** P2-T07   **Size:** L
@@ -108,7 +108,7 @@
 **Verify:**
 - `Select-String -Path d:\projects\KAP-Software\backend\controllers\*.js, d:\projects\KAP-Software\backend\utils\*.js -Pattern 'models/'` → zero matches.
 **Stop and ask if:** Any utility spawns background work or references `mongoose.connection`.
-- [ ] Done
+- [x] Done (`4186008` — refactored `analytics`, `sync`, `export`, `masterExport`, and `invoice` controllers to `req.models`, zero `models/` refs across all runtime folders)
 
 ### P2-T09 — Add static guard test banning global model imports & mongoose.connection
 **Repo/folder:** `d:\projects\KAP-Software\backend`   **Depends on:** P2-T08   **Size:** S
@@ -119,7 +119,7 @@
 **Verify:**
 - `cd d:\projects\KAP-Software\backend; npm test` → `tenant-guard.test.js` passes with zero violations.
 **Stop and ask if:** Any legitimate file in those folders needs a documented exception (there should be none).
-- [ ] Done
+- [x] Done (`7cc1675` — `tests/tenant-guard.test.js` passes across all runtime JS files in `controllers/`, `middlewares/`, `utils/`, `routes/`)
 
 ### P2-T10 — Write Release A integration tests
 **Repo/folder:** `d:\projects\KAP-Software\backend`   **Depends on:** P2-T09   **Size:** M
@@ -135,7 +135,7 @@
 **Verify:**
 - `cd d:\projects\KAP-Software\backend; npm test` → all unit + guard + integration tests pass.
 **Stop and ask if:** Any endpoint fails due to missing `populate` model registration or `req.models` destructuring typo.
-- [ ] Done
+- [x] Done (`2a9e270` — fixed `StockLog` destructuring in `createProduct`; `tests/release-a.integration.test.js` passes E2E flow; full `npm test` 5 files / 14 tests green)
 
 ### P2-T11 — Verify indexes, deploy Release A to Hostinger, and watch 1 week
 **Repo/folder:** `d:\projects\KAP-Software`   **Depends on:** P2-T10   **Size:** M
@@ -152,7 +152,7 @@
 **Verify:**
 - `Compare-Object` / diff on pre- vs post-deploy live index dumps shows zero differences; user confirms existing staff login works; 1 week passes without incident.
 **Stop and ask if:** Any index differs, `KAP_ENV=production` was missed, or any live endpoint returns unexpected errors.
-- [ ] Done
+- [ ] Done *(Local pre-deploy verified: `kap_copy` boot with `KAP_ENV=dev` returned HTTP `200` on `/`, `/api/version`, `/api/profile/company/public` with `INDEX_DIFF_COUNT=0`; `backend/docs/deploy-phase-2a.md` committed — awaiting user Hostinger deploy + post-deploy live index diff & 1-week stability watch)*
 
 ### P2-T12 — Release A2: enforce isActive, login rate limiting, and string validation
 **Repo/folder:** `d:\projects\KAP-Software`   **Depends on:** P2-T11   **Size:** M
