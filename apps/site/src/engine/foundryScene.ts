@@ -6,6 +6,7 @@ import { createFoundryBackground } from './foundryBackground';
 import { createOpeningStationObject } from './openingStationObject';
 import { detectRenderProfile, type RenderProfile } from './quality';
 import { createStationObject, type StationObjectHandle } from './stations';
+import { createStatueMesh } from './statueMesh';
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -119,6 +120,7 @@ export function initFoundryScene(
 
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, profile.dpr));
   renderer.setSize(window.innerWidth, window.innerHeight);
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.14;
 
@@ -158,6 +160,10 @@ export function initFoundryScene(
   // Separate main opening shot animation module (Station 00)
   const openingStation = createOpeningStationObject(profile.tier === 'mobile', ringMat);
   scene.add(openingStation.root);
+
+  // Scroll-driven single-mesh portrait statue beside the rail
+  const statue = createStatueMesh(!profile.ambientAnimation);
+  scene.add(statue.mesh);
 
   // Per-project station animations placed along the crimson rail
   const stationEntries = new Map<string, { z: number; handle: StationObjectHandle }>();
@@ -415,6 +421,7 @@ export function initFoundryScene(
 
     const activeZ = STATION_Z_MAP[activeStation] ?? lookZ;
     background.update(elapsed, p, activeZ);
+    statue.update(p, camZ, isNarrow);
 
     if (Math.abs(camZ) < 38) {
       openingStation.update(elapsed, profile.ambientAnimation);
@@ -467,6 +474,7 @@ export function initFoundryScene(
 
     background.dispose();
     openingStation.dispose();
+    statue.dispose();
     for (const entry of stationEntries.values()) {
       entry.handle.dispose();
     }

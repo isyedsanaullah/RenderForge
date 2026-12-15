@@ -9,6 +9,11 @@ import {
   buildProjectWhatsAppUrl,
 } from '../src/data/forge.js';
 import { detectRenderProfile } from '../src/engine/quality.js';
+import {
+  getStatueState,
+  STATUE_MAX_WOBBLE_X,
+  STATUE_SIDE_ROTATION_Y,
+} from '../src/engine/statueMesh.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -162,5 +167,46 @@ describe('The Forge Line — Modular Rail Architecture & Dedicated Project Pages
     const cssPath = path.join(SITE_ROOT, 'src', 'styles', 'global.css');
     const css = fs.readFileSync(cssPath, 'utf8');
     expect(css).toMatch(/\[hidden\]\s*\{[^}]*display:\s*none\s*!important/i);
+  });
+
+  it('computes scroll-driven statue rotation, wobble, and skin tint monotonically and reversibly', () => {
+    expect(fs.existsSync(path.join(SITE_ROOT, 'public', 'images', 'sanaullah-cutout.png'))).toBe(true);
+    expect(fs.existsSync(path.join(SITE_ROOT, 'public', 'images', 'sanaullah-skin-mask.png'))).toBe(
+      true
+    );
+    expect(fs.existsSync(path.join(SITE_ROOT, 'scripts', 'make-skin-mask.py'))).toBe(true);
+
+    // Phase A (p = 0.00..0.20): side view held
+    expect(getStatueState(0)).toEqual({
+      rotationY: STATUE_SIDE_ROTATION_Y,
+      rotationX: 0,
+      skinTint: 0,
+    });
+    expect(getStatueState(0.2)).toEqual({
+      rotationY: STATUE_SIDE_ROTATION_Y,
+      rotationX: 0,
+      skinTint: 0,
+    });
+
+    // Phase B (p = 0.20..0.60): easeInOutCubic turn from -0.9 to 0 with gentle x wobble
+    const midTurn = getStatueState(0.4);
+    expect(midTurn.rotationY).toBeCloseTo(STATUE_SIDE_ROTATION_Y * 0.5, 4);
+    expect(midTurn.rotationX).toBeGreaterThan(0);
+    expect(midTurn.rotationX).toBeLessThanOrEqual(STATUE_MAX_WOBBLE_X);
+    expect(midTurn.skinTint).toBe(0);
+
+    // Phase C (p = 0.60..0.85): front facing locked at 0, skin tint eases 0 -> 1
+    expect(getStatueState(0.6)).toEqual({ rotationY: 0, rotationX: 0, skinTint: 0 });
+    const midTint = getStatueState(0.725);
+    expect(midTint.rotationY).toBe(0);
+    expect(midTint.rotationX).toBe(0);
+    expect(midTint.skinTint).toBeCloseTo(0.5, 4);
+
+    // Phase D (p = 0.85..1.00): hold final state
+    expect(getStatueState(0.85)).toEqual({ rotationY: 0, rotationX: 0, skinTint: 1 });
+    expect(getStatueState(1)).toEqual({ rotationY: 0, rotationX: 0, skinTint: 1 });
+
+    // Pure reversibility when scrolling back up
+    expect(getStatueState(0.1)).toEqual(getStatueState(0));
   });
 });
