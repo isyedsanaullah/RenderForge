@@ -6,13 +6,14 @@ import {
   ACTIVE_STATIONS,
   OPENING_STATION,
   OWNER_CONTACT,
+  TEAM_STATION,
   buildProjectWhatsAppUrl,
 } from '../src/data/forge.js';
 import { detectRenderProfile } from '../src/engine/quality.js';
 import {
-  getStatueState,
-  STATUE_MAX_WOBBLE_X,
-  STATUE_SIDE_ROTATION_Y,
+  getStatueVisibility,
+  STATUE_FIXED_ROTATION_X,
+  STATUE_REVEAL_RANGE,
 } from '../src/engine/statueMesh.js';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -121,7 +122,12 @@ describe('The Forge Line — Modular Rail Architecture & Dedicated Project Pages
     const printq = ACTIVE_STATIONS.find((s) => s.id === 'printq')!;
     expect(printq.status).toBe('In development');
 
-    const serialized = JSON.stringify({ OPENING_STATION, OWNER_CONTACT, ACTIVE_STATIONS });
+    const serialized = JSON.stringify({
+      OPENING_STATION,
+      OWNER_CONTACT,
+      TEAM_STATION,
+      ACTIVE_STATIONS,
+    });
     expect(serialized).not.toMatch(/panel\.renderforge/i);
     expect(serialized).not.toMatch(/\/admin/i);
     expect(serialized).not.toContain('8+');
@@ -140,6 +146,8 @@ describe('The Forge Line — Modular Rail Architecture & Dedicated Project Pages
     const indexHtml = fs.readFileSync(distHtmlPath, 'utf8');
     expect(indexHtml).toContain('Sanaullah');
     expect(indexHtml).toContain('Full-Stack MERN Developer');
+    expect(indexHtml).toContain('id="team"');
+    expect(indexHtml).toContain('Station 09');
     expect(indexHtml).not.toContain('forge-map-overlay');
     expect(indexHtml).not.toContain('map-toggle-btn');
     expect(indexHtml).not.toContain('Forge Map');
@@ -169,44 +177,27 @@ describe('The Forge Line — Modular Rail Architecture & Dedicated Project Pages
     expect(css).toMatch(/\[hidden\]\s*\{[^}]*display:\s*none\s*!important/i);
   });
 
-  it('computes scroll-driven statue rotation, wobble, and skin tint monotonically and reversibly', () => {
+  it('keeps the Team statue fixed with zero motion and reveals it only before #team', () => {
     expect(fs.existsSync(path.join(SITE_ROOT, 'public', 'images', 'sanaullah-cutout.png'))).toBe(true);
     expect(fs.existsSync(path.join(SITE_ROOT, 'public', 'images', 'sanaullah-skin-mask.png'))).toBe(
       true
     );
     expect(fs.existsSync(path.join(SITE_ROOT, 'scripts', 'make-skin-mask.py'))).toBe(true);
 
-    // Phase A (p = 0.00..0.20): side view held
-    expect(getStatueState(0)).toEqual({
-      rotationY: STATUE_SIDE_ROTATION_Y,
-      rotationX: 0,
-      skinTint: 0,
-    });
-    expect(getStatueState(0.2)).toEqual({
-      rotationY: STATUE_SIDE_ROTATION_Y,
-      rotationX: 0,
-      skinTint: 0,
-    });
+    expect(TEAM_STATION.id).toBe('team');
+    expect(TEAM_STATION.zPosition).toBe(-216);
+    expect(STATUE_FIXED_ROTATION_X).toBe(0);
 
-    // Phase B (p = 0.20..0.60): easeInOutCubic turn from -0.9 to 0 with gentle x wobble
-    const midTurn = getStatueState(0.4);
-    expect(midTurn.rotationY).toBeCloseTo(STATUE_SIDE_ROTATION_Y * 0.5, 4);
-    expect(midTurn.rotationX).toBeGreaterThan(0);
-    expect(midTurn.rotationX).toBeLessThanOrEqual(STATUE_MAX_WOBBLE_X);
-    expect(midTurn.skinTint).toBe(0);
+    // Completely hidden on Opening (00) and Projects 01..07
+    expect(getStatueVisibility(0)).toBe(0);
+    expect(getStatueVisibility(1 / 9)).toBe(0);
+    expect(getStatueVisibility(0.5)).toBe(0);
+    expect(getStatueVisibility(STATUE_REVEAL_RANGE.start)).toBe(0);
 
-    // Phase C (p = 0.60..0.85): front facing locked at 0, skin tint eases 0 -> 1
-    expect(getStatueState(0.6)).toEqual({ rotationY: 0, rotationX: 0, skinTint: 0 });
-    const midTint = getStatueState(0.725);
-    expect(midTint.rotationY).toBe(0);
-    expect(midTint.rotationX).toBe(0);
-    expect(midTint.skinTint).toBeCloseTo(0.5, 4);
-
-    // Phase D (p = 0.85..1.00): hold final state
-    expect(getStatueState(0.85)).toEqual({ rotationY: 0, rotationX: 0, skinTint: 1 });
-    expect(getStatueState(1)).toEqual({ rotationY: 0, rotationX: 0, skinTint: 1 });
-
-    // Pure reversibility when scrolling back up
-    expect(getStatueState(0.1)).toEqual(getStatueState(0));
+    // Smoothly rises ahead of Project 08 ending into Station 09 (#team)
+    const mid = (STATUE_REVEAL_RANGE.start + STATUE_REVEAL_RANGE.end) / 2;
+    expect(getStatueVisibility(mid)).toBeCloseTo(0.5, 4);
+    expect(getStatueVisibility(STATUE_REVEAL_RANGE.end)).toBe(1);
+    expect(getStatueVisibility(1)).toBe(1);
   });
 });

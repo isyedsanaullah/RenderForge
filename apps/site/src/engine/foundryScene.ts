@@ -1,21 +1,26 @@
 import * as THREE from 'three';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
-import { ACTIVE_STATIONS } from '../data/forge';
+import { ACTIVE_STATIONS, TEAM_STATION } from '../data/forge';
 import { createFoundryBackground } from './foundryBackground';
 import { createOpeningStationObject } from './openingStationObject';
 import { detectRenderProfile, type RenderProfile } from './quality';
 import { createStationObject, type StationObjectHandle } from './stations';
-import { createStatueMesh } from './statueMesh';
+import { createStatueMesh, smoothstep } from './statueMesh';
 
 gsap.registerPlugin(ScrollTrigger);
 
 export type StationId = string;
 
-const STATION_ORDER: StationId[] = ['opening', ...ACTIVE_STATIONS.map((s) => s.id)];
+const STATION_ORDER: StationId[] = [
+  'opening',
+  ...ACTIVE_STATIONS.map((s) => s.id),
+  TEAM_STATION.id,
+];
 const STATION_Z_MAP: Record<string, number> = {
   opening: 0,
   ...Object.fromEntries(ACTIVE_STATIONS.map((s) => [s.id, s.zPosition])),
+  [TEAM_STATION.id]: TEAM_STATION.zPosition,
 };
 
 export interface FoundryCallbacks {
@@ -75,7 +80,7 @@ function createFallbackController(
       flyToStation(STATION_ORDER[nextIdx]);
     },
     setExploded: (on) => {
-      exploded = on && active !== 'opening' ? active : null;
+      exploded = on && active !== 'opening' && active !== TEAM_STATION.id ? active : null;
       callbacks.onExplodedChange?.(exploded);
     },
     getProfile: () => profile,
@@ -161,8 +166,8 @@ export function initFoundryScene(
   const openingStation = createOpeningStationObject(profile.tier === 'mobile', ringMat);
   scene.add(openingStation.root);
 
-  // Scroll-driven single-mesh portrait statue beside the rail
-  const statue = createStatueMesh(!profile.ambientAnimation);
+  // Fixed-pose standing portrait statue on the Team / About Me rail (Station 09)
+  const statue = createStatueMesh();
   scene.add(statue.mesh);
 
   // Per-project station animations placed along the crimson rail
@@ -189,6 +194,12 @@ export function initFoundryScene(
     clickableObjects.push(...handle.interactiveMeshes);
   }
 
+  // Station 09 crimson floor pad ring on the continuous rail
+  const teamPadRing = new THREE.Mesh(stationRingGeo, ringMat);
+  teamPadRing.rotation.x = Math.PI / 2;
+  teamPadRing.position.set(0, -1.46, TEAM_STATION.zPosition);
+  scene.add(teamPadRing);
+
   // Rail camera state & ScrollTrigger integration
   const railState = { progress: 0 };
   const inspectBlend = { value: 0 };
@@ -199,6 +210,7 @@ export function initFoundryScene(
   let activeScrollTween: gsap.core.Tween | null = null;
 
   function setExploded(exploded: boolean) {
+    if (exploded && activeStation === TEAM_STATION.id) return;
     const targetId = exploded
       ? activeStation === 'opening'
         ? ACTIVE_STATIONS[0]?.id ?? null
@@ -397,7 +409,8 @@ export function initFoundryScene(
   const inspectPos = new THREE.Vector3();
   const inspectLook = new THREE.Vector3();
 
-  const lastStationZ = ACTIVE_STATIONS[ACTIVE_STATIONS.length - 1]?.zPosition ?? -192;
+  const lastProjectZ = ACTIVE_STATIONS[ACTIVE_STATIONS.length - 1]?.zPosition ?? -192;
+  const projectEndProgress = ACTIVE_STATIONS.length / Math.max(STATION_ORDER.length - 1, 1);
 
   const renderFrame = () => {
     if (disposed) return;
@@ -408,20 +421,33 @@ export function initFoundryScene(
     const p = railState.progress;
     const isNarrow = window.innerWidth < 820;
 
-    const lookZ = THREE.MathUtils.lerp(-4.8, lastStationZ, p);
+    const projectP = Math.min(1, p / Math.max(projectEndProgress, 1e-6));
+    const teamBlend = smoothstep(projectEndProgress, 1.0, p);
+
+    const baseLookZ = THREE.MathUtils.lerp(-4.8, lastProjectZ, projectP);
     const camOffsetZ = isNarrow ? 13.0 : 11.4;
     const startCamZ = isNarrow ? 7.8 : 6.2;
-    const camZ = THREE.MathUtils.lerp(startCamZ, lastStationZ + camOffsetZ, p);
-    const camY =
-      p < 0.125
-        ? THREE.MathUtils.lerp(1.9, isNarrow ? 2.7 : 2.35, p / 0.125)
+    const baseCamZ = THREE.MathUtils.lerp(startCamZ, lastProjectZ + camOffsetZ, projectP);
+    const baseCamY =
+      projectP < 0.125
+        ? THREE.MathUtils.lerp(1.9, isNarrow ? 2.7 : 2.35, projectP / 0.125)
         : isNarrow
           ? 2.7
           : 2.35;
+    const baseLookY = THREE.MathUtils.lerp(1.55, 1.15, Math.min(projectP * 8, 1));
+
+    const teamCamZ = isNarrow ? -203.0 : -205.0;
+    const teamCamY = isNarrow ? 2.5 : 2.1;
+    const teamLookY = 1.95;
+
+    const camZ = THREE.MathUtils.lerp(baseCamZ, teamCamZ, teamBlend);
+    const camY = THREE.MathUtils.lerp(baseCamY, teamCamY, teamBlend);
+    const lookZ = THREE.MathUtils.lerp(baseLookZ, TEAM_STATION.zPosition, teamBlend);
+    const lookY = THREE.MathUtils.lerp(baseLookY, teamLookY, teamBlend);
 
     const activeZ = STATION_Z_MAP[activeStation] ?? lookZ;
     background.update(elapsed, p, activeZ);
-    statue.update(p, camZ, isNarrow);
+    statue.update(p, isNarrow);
 
     if (Math.abs(camZ) < 38) {
       openingStation.update(elapsed, profile.ambientAnimation);
@@ -435,10 +461,11 @@ export function initFoundryScene(
 
     pointerOffset.x += (pointerOffset.targetX - pointerOffset.x) * 0.06;
     pointerOffset.y += (pointerOffset.targetY - pointerOffset.y) * 0.06;
-    const damp = profile.tier === 'desktop' ? 1 - inspectBlend.value : 0;
+    const damp =
+      profile.tier === 'desktop' ? (1 - inspectBlend.value) * (1 - teamBlend) : 0;
 
     railPos.set(pointerOffset.x * damp, camY + pointerOffset.y * damp * 0.6, camZ);
-    railLook.set(0, THREE.MathUtils.lerp(1.55, 1.15, Math.min(p * 8, 1)), lookZ);
+    railLook.set(0, lookY, lookZ);
 
     const inspectZ = STATION_Z_MAP[explodedStation ?? activeStation] ?? -24;
     if (isNarrow) {

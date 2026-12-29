@@ -55,8 +55,8 @@ function createRailShaderMaterial(): THREE.ShaderMaterial {
 export function createFoundryBackground(
   scene: THREE.Scene,
   profile: RenderProfile,
-  railLength = 214,
-  railCenterZ = -97
+  railLength = 238,
+  railCenterZ = -109
 ): FoundryBackgroundHandle {
   scene.background = new THREE.Color(0x060609);
   scene.fog = new THREE.FogExp2(0x060609, 0.017);
@@ -97,12 +97,12 @@ export function createFoundryBackground(
       roughness: 0.45,
     })
   );
-  const floor = new THREE.Mesh(trackGeo(new THREE.PlaneGeometry(60, 232)), floorMat);
+  const floor = new THREE.Mesh(trackGeo(new THREE.PlaneGeometry(60, 256)), floorMat);
   floor.rotation.x = -Math.PI / 2;
   floor.position.set(0, -1.55, railCenterZ);
   scene.add(floor);
 
-  const grid = new THREE.GridHelper(230, 84, 0x2b1215, 0x13131b);
+  const grid = new THREE.GridHelper(256, 92, 0x2b1215, 0x13131b);
   grid.position.set(0, -1.53, railCenterZ);
   scene.add(grid);
 
@@ -116,7 +116,7 @@ export function createFoundryBackground(
   );
 
   const ribZPositions: number[] = [];
-  for (let z = 4; z >= -202; z -= 8) {
+  for (let z = 4; z >= -226; z -= 8) {
     ribZPositions.push(z);
   }
   const ribLegGeo = trackGeo(new THREE.BoxGeometry(0.32, 9.5, 0.48));
@@ -168,7 +168,7 @@ export function createFoundryBackground(
     for (let i = 0; i < count; i += 1) {
       positions[i * 3] = (Math.random() - 0.5) * 14;
       positions[i * 3 + 1] = -1.4 + Math.random() * 6.5;
-      positions[i * 3 + 2] = 6 - Math.random() * 208;
+      positions[i * 3 + 2] = 6 - Math.random() * 232;
       phases[i] = Math.random() * Math.PI * 2;
     }
     const emberGeo = trackGeo(new THREE.BufferGeometry());

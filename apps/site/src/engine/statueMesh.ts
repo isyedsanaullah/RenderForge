@@ -1,57 +1,47 @@
 import * as THREE from 'three';
 
 /**
- * Single-mesh, scroll-driven portrait statue alongside The Forge Line crimson rail.
+ * Single-mesh, fixed-pose standing portrait statue anchored on the Team / About Me rail.
  *
  * Tunable constants exported below:
- * - STATUE_HEIGHT, STATUE_ASPECT, STATUE_SEGMENTS_X, STATUE_SEGMENTS_Y: plane sizing & tessellation
+ * - STATUE_HEIGHT, STATUE_ASPECT, STATUE_SEGMENTS_X, STATUE_SEGMENTS_Y: sizing & tessellation
  * - DEPTH_SCALE, BULGE_CENTER_U, BULGE_CENTER_V, BULGE_RADIUS_U, BULGE_RADIUS_V: smooth 3D bulge
- * - STATUE_DESKTOP_OFFSET, STATUE_MOBILE_OFFSET: rail-following placement without blocking models/cards
- * - STATUE_PHASES: scroll progress thresholds (sideEnd -> turnEnd -> tintEnd -> 1.0 hold)
- * - STATUE_SIDE_ROTATION_Y, STATUE_MAX_WOBBLE_X: side-to-front turn angles in radians
- * - STATUE_SKIN_TINT_STRENGTH, STATUE_BRAND_CRIMSON: final skin tint intensity & #dc2626 brand red
+ * - STATUE_WORLD_Z, STATUE_DESKTOP_POSE, STATUE_MOBILE_POSE: fixed full-height standing position
+ * - STATUE_FIXED_ROTATION_Y, STATUE_FIXED_ROTATION_X: fixed pose angles (zero motion)
+ * - STATUE_REVEAL_RANGE: scroll progress [start, end] where the statue fades in ahead of #team
+ * - STATUE_SKIN_TINT_STRENGTH, STATUE_BRAND_CRIMSON: optional skin tint strength (0 = natural)
  */
 
-export const STATUE_HEIGHT = 1.54;
+export const STATUE_HEIGHT = 6.75;
 export const STATUE_ASPECT = 1024 / 1282;
 export const STATUE_SEGMENTS_X = 96;
 export const STATUE_SEGMENTS_Y = 120;
 
-export const DEPTH_SCALE = 0.25;
+export const DEPTH_SCALE = 0.42;
 export const BULGE_CENTER_U = 0.5;
 export const BULGE_CENTER_V = 0.62; // 50% X, 38% from top in UV space (V = 1 - 0.38)
 export const BULGE_RADIUS_U = 0.44;
 export const BULGE_RADIUS_V = 0.52;
 
-export const STATUE_DESKTOP_OFFSET = { x: 1.5, y: 1.08, leadZ: 4.5 } as const;
-export const STATUE_MOBILE_OFFSET = { x: 0.78, y: 1.5, leadZ: 5.8 } as const;
+export const STATUE_WORLD_Z = -213.5;
+export const STATUE_DESKTOP_POSE = { x: 2.55, y: 1.85, z: STATUE_WORLD_Z, scale: 1.0 } as const;
+export const STATUE_MOBILE_POSE = { x: 0.0, y: 3.15, z: STATUE_WORLD_Z, scale: 0.56 } as const;
 
-export const STATUE_SIDE_ROTATION_Y = -0.9; // ~ -51.5 deg turned toward rail side
-export const STATUE_MAX_WOBBLE_X = 0.05;
-export const STATUE_PHASES = {
-  sideEnd: 0.2,
-  turnEnd: 0.6,
-  tintEnd: 0.85,
+export const STATUE_FIXED_ROTATION_Y = -0.06;
+export const STATUE_FIXED_ROTATION_X = 0;
+
+export const STATUE_REVEAL_RANGE = {
+  start: 0.8,
+  end: 0.91,
 } as const;
 
-export const STATUE_SKIN_TINT_STRENGTH = 1.0;
+export const STATUE_SKIN_TINT_STRENGTH = 0.0;
 export const STATUE_BRAND_CRIMSON = [220 / 255, 38 / 255, 38 / 255] as const; // #dc2626
-
-export interface StatueState {
-  rotationY: number;
-  rotationX: number;
-  skinTint: number;
-}
 
 export interface StatueMeshHandle {
   mesh: THREE.Mesh;
-  update: (progress: number, camZ: number, isNarrow: boolean) => void;
+  update: (progress: number, isNarrow: boolean) => void;
   dispose: () => void;
-}
-
-export function easeInOutCubic(t: number): number {
-  const x = Math.min(1, Math.max(0, t));
-  return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
 }
 
 export function smoothstep(edge0: number, edge1: number, x: number): number {
@@ -60,44 +50,13 @@ export function smoothstep(edge0: number, edge1: number, x: number): number {
 }
 
 /**
- * Pure scroll-phase curve mapping normalized rail progress p in [0, 1]
- * to statue orientation and skin-only crimson tint weight.
+ * Computes statue opacity across normalized 10-stop rail progress p in [0, 1].
+ * Hidden on #opening (00) and Projects 01..07; emerges cleanly as Project 08
+ * transitions into Station 09 (#team).
  */
-export function getStatueState(progress: number): StatueState {
+export function getStatueVisibility(progress: number): number {
   const p = Math.min(1, Math.max(0, progress));
-  const { sideEnd, turnEnd, tintEnd } = STATUE_PHASES;
-
-  if (p <= sideEnd) {
-    return {
-      rotationY: STATUE_SIDE_ROTATION_Y,
-      rotationX: 0,
-      skinTint: 0,
-    };
-  }
-
-  if (p < turnEnd) {
-    const t = (p - sideEnd) / (turnEnd - sideEnd);
-    const eased = easeInOutCubic(t);
-    return {
-      rotationY: STATUE_SIDE_ROTATION_Y * (1 - eased),
-      rotationX: Math.sin(t * Math.PI) * STATUE_MAX_WOBBLE_X,
-      skinTint: 0,
-    };
-  }
-
-  if (p < tintEnd) {
-    return {
-      rotationY: 0,
-      rotationX: 0,
-      skinTint: smoothstep(turnEnd, tintEnd, p) * STATUE_SKIN_TINT_STRENGTH,
-    };
-  }
-
-  return {
-    rotationY: 0,
-    rotationX: 0,
-    skinTint: STATUE_SKIN_TINT_STRENGTH,
-  };
+  return smoothstep(STATUE_REVEAL_RANGE.start, STATUE_REVEAL_RANGE.end, p);
 }
 
 function applyPortraitDepthBulge(geometry: THREE.PlaneGeometry, image: HTMLImageElement): void {
@@ -141,7 +100,7 @@ function applyPortraitDepthBulge(geometry: THREE.PlaneGeometry, image: HTMLImage
   geometry.computeVertexNormals();
 }
 
-export function createStatueMesh(reducedMotion: boolean): StatueMeshHandle {
+export function createStatueMesh(): StatueMeshHandle {
   const geometry = new THREE.PlaneGeometry(
     STATUE_HEIGHT * STATUE_ASPECT,
     STATUE_HEIGHT,
@@ -170,7 +129,8 @@ export function createStatueMesh(reducedMotion: boolean): StatueMeshHandle {
   const uniforms = {
     map: { value: cutoutTexture },
     skinMask: { value: skinMaskTexture },
-    uSkinTint: { value: reducedMotion ? STATUE_SKIN_TINT_STRENGTH : 0 },
+    uSkinTint: { value: STATUE_SKIN_TINT_STRENGTH },
+    uOpacity: { value: 0 },
     uAlphaTest: { value: 0.4 },
     uBrandCrimson: {
       value: new THREE.Vector3(
@@ -200,6 +160,7 @@ export function createStatueMesh(reducedMotion: boolean): StatueMeshHandle {
       uniform sampler2D map;
       uniform sampler2D skinMask;
       uniform float uSkinTint;
+      uniform float uOpacity;
       uniform float uAlphaTest;
       uniform vec3 uBrandCrimson;
 
@@ -217,7 +178,6 @@ export function createStatueMesh(reducedMotion: boolean): StatueMeshHandle {
         vec4 baseLinear = texture2D(map, vUv);
         if (baseLinear.a < uAlphaTest) discard;
 
-        // Decode GPU sRGB-sampled PNG back to sRGB so original dark hair/shirt/logo and #dc2626 stay true
         vec3 base = toSrgb(baseLinear.rgb);
         float skin = texture2D(skinMask, vUv).r;
         float lum = dot(base, vec3(0.299, 0.587, 0.114));
@@ -225,9 +185,8 @@ export function createStatueMesh(reducedMotion: boolean): StatueMeshHandle {
         vec3 crimson = uBrandCrimson * (0.25 + 0.75 * lum);
         vec3 tinted = mix(base, crimson, clamp(uSkinTint * skin, 0.0, 1.0));
 
-        // Subtle frontal key shading so the 3D bulge reads cleanly without darkening dark hair/shirt
         float keyShade = 0.94 + 0.08 * max(dot(normalize(vNormalDir), normalize(vec3(0.25, 0.35, 1.0))), 0.0);
-        gl_FragColor = vec4(clamp(tinted * keyShade, 0.0, 1.0), baseLinear.a);
+        gl_FragColor = vec4(clamp(tinted * keyShade, 0.0, 1.0), baseLinear.a * uOpacity);
       }
     `,
   });
@@ -235,39 +194,27 @@ export function createStatueMesh(reducedMotion: boolean): StatueMeshHandle {
   const mesh = new THREE.Mesh(geometry, material);
   mesh.name = 'sanaullah-statue';
   mesh.frustumCulled = false;
-
-  const initialState = getStatueState(reducedMotion ? 1 : 0);
-  mesh.rotation.set(initialState.rotationX, initialState.rotationY, 0);
-  mesh.position.set(
-    STATUE_DESKTOP_OFFSET.x,
-    STATUE_DESKTOP_OFFSET.y,
-    6.2 - STATUE_DESKTOP_OFFSET.leadZ
-  );
+  mesh.visible = false;
+  mesh.rotation.set(STATUE_FIXED_ROTATION_X, STATUE_FIXED_ROTATION_Y, 0);
+  mesh.position.set(STATUE_DESKTOP_POSE.x, STATUE_DESKTOP_POSE.y, STATUE_DESKTOP_POSE.z);
+  mesh.scale.setScalar(STATUE_DESKTOP_POSE.scale);
 
   let lastProgress = -1;
-  let lastCamZ = Number.NaN;
   let lastNarrow: boolean | null = null;
 
-  function update(progress: number, camZ: number, isNarrow: boolean) {
-    const effectiveP = reducedMotion ? 1 : progress;
-    const progressChanged = Math.abs(effectiveP - lastProgress) > 1e-4;
-    const camChanged = Math.abs(camZ - lastCamZ) > 1e-4 || isNarrow !== lastNarrow;
-
-    if (progressChanged) {
-      lastProgress = effectiveP;
-      const state = getStatueState(effectiveP);
-      mesh.rotation.y = state.rotationY;
-      mesh.rotation.x = state.rotationX;
-      uniforms.uSkinTint.value = state.skinTint;
+  function update(progress: number, isNarrow: boolean) {
+    if (Math.abs(progress - lastProgress) > 1e-4) {
+      lastProgress = progress;
+      const opacity = getStatueVisibility(progress);
+      uniforms.uOpacity.value = opacity;
+      mesh.visible = opacity > 0.005;
     }
 
-    if (camChanged) {
-      lastCamZ = camZ;
+    if (isNarrow !== lastNarrow) {
       lastNarrow = isNarrow;
-      const offset = isNarrow ? STATUE_MOBILE_OFFSET : STATUE_DESKTOP_OFFSET;
-      mesh.position.set(offset.x, offset.y, camZ - offset.leadZ);
-      const scale = isNarrow ? 0.72 : 1.0;
-      mesh.scale.setScalar(scale);
+      const pose = isNarrow ? STATUE_MOBILE_POSE : STATUE_DESKTOP_POSE;
+      mesh.position.set(pose.x, pose.y, pose.z);
+      mesh.scale.setScalar(pose.scale);
     }
   }
 

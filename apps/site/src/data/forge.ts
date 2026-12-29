@@ -69,6 +69,34 @@ export const OPENING_STATION = {
   zPosition: 0,
 } as const;
 
+export const TEAM_STATION = {
+  id: 'team',
+  hash: '#team',
+  stationNumber: '09',
+  zPosition: -216,
+  eyebrow: 'Station 09 // Founder & Developer',
+  name: OWNER_CONTACT.name,
+  role: OWNER_CONTACT.title,
+  bio: 'I architect and build end-to-end web software under RenderForge — from multi-shop offline-first POS platforms and QR cloud printing systems to campus ERPs, biometric gate ledgers, and AI-powered tools.',
+  focusAreas: [
+    'Multi-tenant MERN, Next.js & PostgreSQL architectures',
+    'Offline-first PWAs, real-time Socket.IO & queue workers',
+    'Automated PDF/Excel reporting & hardware/QR integrations',
+  ],
+  coreStack: [
+    'React',
+    'Next.js',
+    'Node.js 24',
+    'Express',
+    'Fastify',
+    'MongoDB Atlas',
+    'PostgreSQL',
+    'Prisma / Drizzle',
+    'TypeScript',
+    'Three.js',
+  ],
+} as const;
+
 export const ACTIVE_STATIONS: StationData[] = [
   {
     id: 'kap',
