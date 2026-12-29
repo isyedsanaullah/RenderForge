@@ -1,8 +1,16 @@
 import * as THREE from 'three';
 import type { RenderProfile } from './quality';
+import {
+  PROJECTS_RAIL_START_Z,
+  TEAM_RAIL_Z,
+  TOTAL_RAIL_LENGTH,
+  TURN_RADIUS,
+  TURN_START_Z,
+  sampleRailPoint,
+} from './railCurve';
 
 export interface FoundryBackgroundHandle {
-  update: (elapsed: number, progress: number, activeZ: number) => void;
+  update: (elapsed: number, progress: number, activeX: number, activeZ: number) => void;
   dispose: () => void;
 }
 
@@ -25,7 +33,7 @@ function createRailShaderMaterial(): THREE.ShaderMaterial {
       varying vec2 vUv;
 
       void main() {
-        float flow = fract(vUv.y * 42.0 - uTime * 0.55);
+        float flow = fract(vUv.y * 46.0 - uTime * 0.55);
         float pulse = smoothstep(0.0, 0.25, flow) * smoothstep(0.65, 0.25, flow);
 
         float center = 1.0 - abs(vUv.x - 0.5) * 2.0;
@@ -48,15 +56,62 @@ function createRailShaderMaterial(): THREE.ShaderMaterial {
   });
 }
 
+function buildCurveRibbonGeometry(
+  width: number,
+  y: number,
+  lateralOffset: number,
+  segments: number
+): THREE.BufferGeometry {
+  const halfW = width * 0.5;
+  const positions: number[] = [];
+  const normals: number[] = [];
+  const uvs: number[] = [];
+  const indices: number[] = [];
+
+  for (let i = 0; i <= segments; i += 1) {
+    const t = i / segments;
+    const s = t * TOTAL_RAIL_LENGTH;
+    const p = sampleRailPoint(s);
+    // Right-hand perpendicular vector in XZ: (tx, tz) -> (-tz, tx)
+    const rx = -p.tz;
+    const rz = p.tx;
+    const cx = p.x + rx * lateralOffset;
+    const cz = p.z + rz * lateralOffset;
+
+    positions.push(cx - rx * halfW, y, cz - rz * halfW);
+    positions.push(cx + rx * halfW, y, cz + rz * halfW);
+    normals.push(0, 1, 0, 0, 1, 0);
+
+    // Keep vUv.y running 1 -> 0 along rail travel matching shader flow direction
+    const vCoord = 1 - t;
+    uvs.push(0, vCoord, 1, vCoord);
+
+    if (i < segments) {
+      const a = i * 2;
+      const b = a + 1;
+      const c = a + 2;
+      const d = a + 3;
+      // Counter-clockwise +Y upward facing winding
+      indices.push(a, d, c, a, b, d);
+    }
+  }
+
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  geo.setAttribute('normal', new THREE.Float32BufferAttribute(normals, 3));
+  geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+  geo.setIndex(indices);
+  return geo;
+}
+
 /**
- * Builds the dark foundry environment, lighting rig, instanced gantry ribs,
- * GLSL flowing crimson rail, and ambient rising ember particles.
+ * Builds the dark foundry environment, lighting rig, instanced gantry ribs
+ * curving around the 90-degree right turn into the Team rail, GLSL flowing
+ * crimson rail ribbon, and ambient rising ember particles.
  */
 export function createFoundryBackground(
   scene: THREE.Scene,
-  profile: RenderProfile,
-  railLength = 238,
-  railCenterZ = -109
+  profile: RenderProfile
 ): FoundryBackgroundHandle {
   scene.background = new THREE.Color(0x060609);
   scene.fog = new THREE.FogExp2(0x060609, 0.017);
@@ -73,7 +128,7 @@ export function createFoundryBackground(
     return m;
   };
 
-  // Lighting — ambient fill, crisp directional key, opening spotlight & rover station lights
+  // Lighting rig
   const ambient = new THREE.AmbientLight(0xd4d4e0, 0.58);
   const keyLight = new THREE.DirectionalLight(0xffffff, 1.35);
   keyLight.position.set(8, 16, 10);
@@ -89,7 +144,7 @@ export function createFoundryBackground(
 
   scene.add(ambient, keyLight, openingLight, stationKeyLight, stationRimLight);
 
-  // Dark foundry floor + subtle steel grid
+  // Dark foundry floor + subtle steel grid spanning straight -Z & right-hand +X Team rail
   const floorMat = trackMat(
     new THREE.MeshStandardMaterial({
       color: 0x09090d,
@@ -97,16 +152,16 @@ export function createFoundryBackground(
       roughness: 0.45,
     })
   );
-  const floor = new THREE.Mesh(trackGeo(new THREE.PlaneGeometry(60, 256)), floorMat);
+  const floor = new THREE.Mesh(trackGeo(new THREE.PlaneGeometry(140, 280)), floorMat);
   floor.rotation.x = -Math.PI / 2;
-  floor.position.set(0, -1.55, railCenterZ);
+  floor.position.set(24, -1.55, -110);
   scene.add(floor);
 
-  const grid = new THREE.GridHelper(256, 92, 0x2b1215, 0x13131b);
-  grid.position.set(0, -1.53, railCenterZ);
+  const grid = new THREE.GridHelper(280, 96, 0x2b1215, 0x13131b);
+  grid.position.set(24, -1.53, -110);
   scene.add(grid);
 
-  // Instanced structural gantry ribs along the entire tunnel
+  // Instanced structural gantry ribs along straight -Z, 90° right curve, and straight +X Team rail
   const ribMat = trackMat(
     new THREE.MeshStandardMaterial({
       color: 0x13131a,
@@ -115,60 +170,82 @@ export function createFoundryBackground(
     })
   );
 
-  const ribZPositions: number[] = [];
-  for (let z = 4; z >= -226; z -= 8) {
-    ribZPositions.push(z);
+  const ribPlacements: Array<{ x: number; z: number; rotY: number }> = [];
+  for (let z = 4; z >= TURN_START_Z; z -= 8) {
+    ribPlacements.push({ x: 0, z, rotY: 0 });
   }
+  for (const alpha of [Math.PI / 8, Math.PI / 4, (3 * Math.PI) / 8]) {
+    ribPlacements.push({
+      x: TURN_RADIUS * (1 - Math.cos(alpha)),
+      z: TURN_START_Z - TURN_RADIUS * Math.sin(alpha),
+      rotY: -alpha,
+    });
+  }
+  for (const x of [18, 26, 34, 42]) {
+    ribPlacements.push({ x, z: TEAM_RAIL_Z, rotY: -Math.PI / 2 });
+  }
+
   const ribLegGeo = trackGeo(new THREE.BoxGeometry(0.32, 9.5, 0.48));
   const ribBeamGeo = trackGeo(new THREE.BoxGeometry(15.2, 0.36, 0.54));
 
-  const leftLegs = new THREE.InstancedMesh(ribLegGeo, ribMat, ribZPositions.length);
-  const rightLegs = new THREE.InstancedMesh(ribLegGeo, ribMat, ribZPositions.length);
-  const beams = new THREE.InstancedMesh(ribBeamGeo, ribMat, ribZPositions.length);
+  const leftLegs = new THREE.InstancedMesh(ribLegGeo, ribMat, ribPlacements.length);
+  const rightLegs = new THREE.InstancedMesh(ribLegGeo, ribMat, ribPlacements.length);
+  const beams = new THREE.InstancedMesh(ribBeamGeo, ribMat, ribPlacements.length);
   const dummy = new THREE.Object3D();
 
-  ribZPositions.forEach((rz, idx) => {
-    dummy.position.set(-7.4, 3.2, rz);
+  ribPlacements.forEach((rp, idx) => {
+    const cosR = Math.cos(rp.rotY);
+    const sinR = Math.sin(rp.rotY);
+
+    dummy.rotation.set(0, rp.rotY, 0);
+    dummy.position.set(rp.x - 7.4 * cosR, 3.2, rp.z + 7.4 * sinR);
     dummy.updateMatrix();
     leftLegs.setMatrixAt(idx, dummy.matrix);
 
-    dummy.position.set(7.4, 3.2, rz);
+    dummy.position.set(rp.x + 7.4 * cosR, 3.2, rp.z - 7.4 * sinR);
     dummy.updateMatrix();
     rightLegs.setMatrixAt(idx, dummy.matrix);
 
-    dummy.position.set(0, 7.9, rz);
+    dummy.position.set(rp.x, 7.9, rp.z);
     dummy.updateMatrix();
     beams.setMatrixAt(idx, dummy.matrix);
   });
   scene.add(leftLegs, rightLegs, beams);
 
-  // Glowing Crimson Rail & steel flanking channels
+  // Curved glowing crimson rail ribbon & steel flanking rails
+  const railSegments = 160;
   const railMat = trackMat(createRailShaderMaterial());
   const railMesh = new THREE.Mesh(
-    trackGeo(new THREE.PlaneGeometry(0.46, railLength, 1, 96)),
+    trackGeo(buildCurveRibbonGeometry(0.46, -1.49, 0, railSegments)),
     railMat
   );
-  railMesh.rotation.x = -Math.PI / 2;
-  railMesh.position.set(0, -1.49, railCenterZ);
   scene.add(railMesh);
 
-  const sideBarGeo = trackGeo(new THREE.BoxGeometry(0.14, 0.14, railLength));
-  for (const sx of [-0.34, 0.34]) {
-    const bar = new THREE.Mesh(sideBarGeo, ribMat);
-    bar.position.set(sx, -1.46, railCenterZ);
-    scene.add(bar);
+  for (const lateralOffset of [-0.34, 0.34]) {
+    const sideBar = new THREE.Mesh(
+      trackGeo(buildCurveRibbonGeometry(0.14, -1.46, lateralOffset, railSegments)),
+      ribMat
+    );
+    scene.add(sideBar);
   }
 
-  // Rising foundry embers across the rail
+  // Rising foundry embers across both the straight rail and turning Team branch
   let emberMaterial: THREE.ShaderMaterial | null = null;
   if (profile.emberCount > 0) {
     const count = profile.emberCount;
     const positions = new Float32Array(count * 3);
     const phases = new Float32Array(count);
     for (let i = 0; i < count; i += 1) {
-      positions[i * 3] = (Math.random() - 0.5) * 14;
-      positions[i * 3 + 1] = -1.4 + Math.random() * 6.5;
-      positions[i * 3 + 2] = 6 - Math.random() * 232;
+      if (i % 5 === 0) {
+        // Branch embers along the right-turn arc and Team presenting rail
+        positions[i * 3] = Math.random() * 46;
+        positions[i * 3 + 1] = -1.4 + Math.random() * 6.5;
+        positions[i * 3 + 2] = -196 - Math.random() * 24;
+      } else {
+        positions[i * 3] = (Math.random() - 0.5) * 14;
+        positions[i * 3 + 1] = -1.4 + Math.random() * 6.5;
+        positions[i * 3 + 2] = PROJECTS_RAIL_START_Z - 4 - Math.random() * 212;
+      }
       phases[i] = Math.random() * Math.PI * 2;
     }
     const emberGeo = trackGeo(new THREE.BufferGeometry());
@@ -211,15 +288,25 @@ export function createFoundryBackground(
   }
 
   return {
-    update(elapsed: number, progress: number, activeZ: number) {
+    update(elapsed: number, progress: number, activeX: number, activeZ: number) {
       railMat.uniforms.uTime.value = elapsed;
       railMat.uniforms.uProgress.value = progress;
       if (emberMaterial) {
         emberMaterial.uniforms.uTime.value = elapsed;
       }
+      stationKeyLight.position.x = THREE.MathUtils.lerp(
+        stationKeyLight.position.x,
+        activeX,
+        0.08
+      );
       stationKeyLight.position.z = THREE.MathUtils.lerp(
         stationKeyLight.position.z,
         activeZ + 1.2,
+        0.08
+      );
+      stationRimLight.position.x = THREE.MathUtils.lerp(
+        stationRimLight.position.x,
+        activeX - 4.5,
         0.08
       );
       stationRimLight.position.z = THREE.MathUtils.lerp(

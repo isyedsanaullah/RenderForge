@@ -23,16 +23,15 @@ export const BULGE_CENTER_V = 0.62; // 50% X, 38% from top in UV space (V = 1 - 
 export const BULGE_RADIUS_U = 0.44;
 export const BULGE_RADIUS_V = 0.52;
 
-export const STATUE_WORLD_Z = -213.5;
-export const STATUE_DESKTOP_POSE = { x: 2.55, y: 1.85, z: STATUE_WORLD_Z, scale: 1.0 } as const;
-export const STATUE_MOBILE_POSE = { x: 0.0, y: 3.15, z: STATUE_WORLD_Z, scale: 0.56 } as const;
+export const STATUE_DESKTOP_POSE = { x: 31.5, y: 1.85, z: -207.45, scale: 1.0 } as const;
+export const STATUE_MOBILE_POSE = { x: 31.5, y: 3.15, z: -210.0, scale: 0.56 } as const;
 
-export const STATUE_FIXED_ROTATION_Y = -0.06;
+export const STATUE_FIXED_ROTATION_Y = -Math.PI / 2 - 0.06;
 export const STATUE_FIXED_ROTATION_X = 0;
 
 export const STATUE_REVEAL_RANGE = {
-  start: 0.8,
-  end: 0.91,
+  start: 0.88,
+  end: 0.94,
 } as const;
 
 export const STATUE_SKIN_TINT_STRENGTH = 0.0;

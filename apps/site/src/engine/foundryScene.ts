@@ -5,6 +5,7 @@ import { ACTIVE_STATIONS, TEAM_STATION } from '../data/forge';
 import { createFoundryBackground } from './foundryBackground';
 import { createOpeningStationObject } from './openingStationObject';
 import { detectRenderProfile, type RenderProfile } from './quality';
+import { TEAM_STATION_POS, sampleTeamTurnCamera } from './railCurve';
 import { createStationObject, type StationObjectHandle } from './stations';
 import { createStatueMesh, smoothstep } from './statueMesh';
 
@@ -17,10 +18,10 @@ const STATION_ORDER: StationId[] = [
   ...ACTIVE_STATIONS.map((s) => s.id),
   TEAM_STATION.id,
 ];
-const STATION_Z_MAP: Record<string, number> = {
-  opening: 0,
-  ...Object.fromEntries(ACTIVE_STATIONS.map((s) => [s.id, s.zPosition])),
-  [TEAM_STATION.id]: TEAM_STATION.zPosition,
+const STATION_POS_MAP: Record<string, { x: number; z: number }> = {
+  opening: { x: 0, z: 0 },
+  ...Object.fromEntries(ACTIVE_STATIONS.map((s) => [s.id, { x: 0, z: s.zPosition }])),
+  [TEAM_STATION.id]: { x: TEAM_STATION_POS.x, z: TEAM_STATION_POS.z },
 };
 
 export interface FoundryCallbacks {
@@ -194,10 +195,10 @@ export function initFoundryScene(
     clickableObjects.push(...handle.interactiveMeshes);
   }
 
-  // Station 09 crimson floor pad ring on the continuous rail
+  // Station 09 crimson floor pad ring on the perpendicular Team presenting rail (+X)
   const teamPadRing = new THREE.Mesh(stationRingGeo, ringMat);
   teamPadRing.rotation.x = Math.PI / 2;
-  teamPadRing.position.set(0, -1.46, TEAM_STATION.zPosition);
+  teamPadRing.position.set(TEAM_STATION_POS.x, -1.46, TEAM_STATION_POS.z);
   scene.add(teamPadRing);
 
   // Rail camera state & ScrollTrigger integration
@@ -422,39 +423,50 @@ export function initFoundryScene(
     const isNarrow = window.innerWidth < 820;
 
     const projectP = Math.min(1, p / Math.max(projectEndProgress, 1e-6));
-    const teamBlend = smoothstep(projectEndProgress, 1.0, p);
+    const turnT =
+      p > projectEndProgress
+        ? (p - projectEndProgress) / Math.max(1 - projectEndProgress, 1e-6)
+        : 0;
 
-    const baseLookZ = THREE.MathUtils.lerp(-4.8, lastProjectZ, projectP);
-    const camOffsetZ = isNarrow ? 13.0 : 11.4;
-    const startCamZ = isNarrow ? 7.8 : 6.2;
-    const baseCamZ = THREE.MathUtils.lerp(startCamZ, lastProjectZ + camOffsetZ, projectP);
-    const baseCamY =
-      projectP < 0.125
-        ? THREE.MathUtils.lerp(1.9, isNarrow ? 2.7 : 2.35, projectP / 0.125)
-        : isNarrow
-          ? 2.7
-          : 2.35;
-    const baseLookY = THREE.MathUtils.lerp(1.55, 1.15, Math.min(projectP * 8, 1));
+    let camX = 0;
+    let camY: number;
+    let camZ: number;
+    let lookX = 0;
+    let lookY: number;
+    let lookZ: number;
 
-    const teamCamZ = isNarrow ? -203.0 : -205.0;
-    const teamCamY = isNarrow ? 2.5 : 2.1;
-    const teamLookY = 1.95;
+    if (turnT <= 0) {
+      const camOffsetZ = isNarrow ? 13.0 : 11.4;
+      const startCamZ = isNarrow ? 7.8 : 6.2;
+      camZ = THREE.MathUtils.lerp(startCamZ, lastProjectZ + camOffsetZ, projectP);
+      camY =
+        projectP < 0.125
+          ? THREE.MathUtils.lerp(1.9, isNarrow ? 2.7 : 2.35, projectP / 0.125)
+          : isNarrow
+            ? 2.7
+            : 2.35;
+      lookZ = THREE.MathUtils.lerp(-4.8, lastProjectZ, projectP);
+      lookY = THREE.MathUtils.lerp(1.55, 1.15, Math.min(projectP * 8, 1));
+    } else {
+      const turnPose = sampleTeamTurnCamera(turnT, isNarrow);
+      camX = turnPose.camPos.x;
+      camY = turnPose.camPos.y;
+      camZ = turnPose.camPos.z;
+      lookX = turnPose.lookPos.x;
+      lookY = turnPose.lookPos.y;
+      lookZ = turnPose.lookPos.z;
+    }
 
-    const camZ = THREE.MathUtils.lerp(baseCamZ, teamCamZ, teamBlend);
-    const camY = THREE.MathUtils.lerp(baseCamY, teamCamY, teamBlend);
-    const lookZ = THREE.MathUtils.lerp(baseLookZ, TEAM_STATION.zPosition, teamBlend);
-    const lookY = THREE.MathUtils.lerp(baseLookY, teamLookY, teamBlend);
-
-    const activeZ = STATION_Z_MAP[activeStation] ?? lookZ;
-    background.update(elapsed, p, activeZ);
+    const activePos = STATION_POS_MAP[activeStation] ?? { x: lookX, z: lookZ };
+    background.update(elapsed, p, activePos.x, activePos.z);
     statue.update(p, isNarrow);
 
-    if (Math.abs(camZ) < 38) {
+    if (Math.abs(camZ) < 38 && Math.abs(camX) < 10) {
       openingStation.update(elapsed, profile.ambientAnimation);
     }
 
     for (const entry of stationEntries.values()) {
-      if (Math.abs(entry.z - camZ) < 52) {
+      if (Math.abs(entry.z - camZ) < 52 && Math.abs(camX) < 18) {
         entry.handle.update(elapsed, profile.ambientAnimation);
       }
     }
@@ -462,18 +474,20 @@ export function initFoundryScene(
     pointerOffset.x += (pointerOffset.targetX - pointerOffset.x) * 0.06;
     pointerOffset.y += (pointerOffset.targetY - pointerOffset.y) * 0.06;
     const damp =
-      profile.tier === 'desktop' ? (1 - inspectBlend.value) * (1 - teamBlend) : 0;
+      profile.tier === 'desktop'
+        ? (1 - inspectBlend.value) * (1 - smoothstep(0, 0.35, turnT))
+        : 0;
 
-    railPos.set(pointerOffset.x * damp, camY + pointerOffset.y * damp * 0.6, camZ);
-    railLook.set(0, lookY, lookZ);
+    railPos.set(camX + pointerOffset.x * damp, camY + pointerOffset.y * damp * 0.6, camZ);
+    railLook.set(lookX, lookY, lookZ);
 
-    const inspectZ = STATION_Z_MAP[explodedStation ?? activeStation] ?? -24;
+    const inspectPosObj = STATION_POS_MAP[explodedStation ?? activeStation] ?? { x: 0, z: -24 };
     if (isNarrow) {
-      inspectPos.set(0.2, 2.0, inspectZ + 13.0);
-      inspectLook.set(0, 1.1, inspectZ);
+      inspectPos.set(inspectPosObj.x + 0.2, 2.0, inspectPosObj.z + 13.0);
+      inspectLook.set(inspectPosObj.x, 1.1, inspectPosObj.z);
     } else {
-      inspectPos.set(0.7, 1.9, inspectZ + 11.2);
-      inspectLook.set(0, 1.1, inspectZ);
+      inspectPos.set(inspectPosObj.x + 0.7, 1.9, inspectPosObj.z + 11.2);
+      inspectLook.set(inspectPosObj.x, 1.1, inspectPosObj.z);
     }
 
     tempCamPos.copy(railPos).lerp(inspectPos, inspectBlend.value);

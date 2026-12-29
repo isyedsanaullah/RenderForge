@@ -11,6 +11,14 @@ import {
 } from '../src/data/forge.js';
 import { detectRenderProfile } from '../src/engine/quality.js';
 import {
+  TEAM_RAIL_Z,
+  TEAM_STATION_POS,
+  TOTAL_RAIL_LENGTH,
+  TURN_RADIUS,
+  sampleRailPoint,
+  sampleTeamTurnCamera,
+} from '../src/engine/railCurve.js';
+import {
   getStatueVisibility,
   STATUE_FIXED_ROTATION_X,
   STATUE_REVEAL_RANGE,
@@ -177,7 +185,7 @@ describe('The Forge Line — Modular Rail Architecture & Dedicated Project Pages
     expect(css).toMatch(/\[hidden\]\s*\{[^}]*display:\s*none\s*!important/i);
   });
 
-  it('keeps the Team statue fixed with zero motion and reveals it only before #team', () => {
+  it('keeps the Team statue fixed with zero motion and reveals it only around the right turn', () => {
     expect(fs.existsSync(path.join(SITE_ROOT, 'public', 'images', 'sanaullah-cutout.png'))).toBe(true);
     expect(fs.existsSync(path.join(SITE_ROOT, 'public', 'images', 'sanaullah-skin-mask.png'))).toBe(
       true
@@ -185,7 +193,7 @@ describe('The Forge Line — Modular Rail Architecture & Dedicated Project Pages
     expect(fs.existsSync(path.join(SITE_ROOT, 'scripts', 'make-skin-mask.py'))).toBe(true);
 
     expect(TEAM_STATION.id).toBe('team');
-    expect(TEAM_STATION.zPosition).toBe(-216);
+    expect(TEAM_STATION.zPosition).toBe(TEAM_RAIL_Z);
     expect(STATUE_FIXED_ROTATION_X).toBe(0);
 
     // Completely hidden on Opening (00) and Projects 01..07
@@ -194,10 +202,45 @@ describe('The Forge Line — Modular Rail Architecture & Dedicated Project Pages
     expect(getStatueVisibility(0.5)).toBe(0);
     expect(getStatueVisibility(STATUE_REVEAL_RANGE.start)).toBe(0);
 
-    // Smoothly rises ahead of Project 08 ending into Station 09 (#team)
+    // Smoothly rises as camera banks around the right turn into Station 09 (#team)
     const mid = (STATUE_REVEAL_RANGE.start + STATUE_REVEAL_RANGE.end) / 2;
     expect(getStatueVisibility(mid)).toBeCloseTo(0.5, 4);
     expect(getStatueVisibility(STATUE_REVEAL_RANGE.end)).toBe(1);
     expect(getStatueVisibility(1)).toBe(1);
+  });
+
+  it('curves the crimson rail 90 degrees right seamlessly into the perpendicular Team rail', () => {
+    const startPt = sampleRailPoint(0);
+    expect(startPt.x).toBe(0);
+    expect(startPt.z).toBe(10);
+    expect(startPt.tx).toBe(0);
+    expect(startPt.tz).toBe(-1);
+
+    const endPt = sampleRailPoint(TOTAL_RAIL_LENGTH);
+    expect(endPt.x).toBeCloseTo(46, 6);
+    expect(endPt.z).toBeCloseTo(TEAM_RAIL_Z, 6);
+    expect(endPt.tx).toBeCloseTo(1, 6);
+    expect(endPt.tz).toBeCloseTo(0, 6);
+
+    const t0 = sampleTeamTurnCamera(0, false);
+    expect(t0.camPos.x).toBeCloseTo(0, 4);
+    expect(t0.camPos.y).toBeCloseTo(2.35, 4);
+    expect(t0.camPos.z).toBeCloseTo(-180.6, 4);
+    expect(t0.lookPos.x).toBeCloseTo(0, 4);
+    expect(t0.lookPos.y).toBeCloseTo(1.15, 4);
+    expect(t0.lookPos.z).toBeCloseTo(-192.0, 4);
+
+    const tMid = sampleTeamTurnCamera(0.5, false);
+    expect(tMid.camPos.x).toBeGreaterThan(0);
+    expect(tMid.camPos.x).toBeLessThan(TURN_RADIUS);
+    expect(tMid.lookPos.x).toBeGreaterThan(tMid.camPos.x);
+
+    const t1 = sampleTeamTurnCamera(1, false);
+    expect(t1.camPos.x).toBeCloseTo(23, 4);
+    expect(t1.camPos.y).toBeCloseTo(2.1, 4);
+    expect(t1.camPos.z).toBeCloseTo(TEAM_RAIL_Z, 4);
+    expect(t1.lookPos.x).toBeCloseTo(TEAM_STATION_POS.x, 4);
+    expect(t1.lookPos.y).toBeCloseTo(1.95, 4);
+    expect(t1.lookPos.z).toBeCloseTo(TEAM_STATION_POS.z, 4);
   });
 });
