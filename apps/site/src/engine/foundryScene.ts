@@ -238,20 +238,36 @@ export function initFoundryScene(
     callbacks.onExplodedChange?.(targetId);
   }
 
+  function syncUrlHashForStation(id: StationId) {
+    if (id === 'opening') {
+      if (window.location.hash) {
+        history.replaceState(null, '', window.location.pathname + window.location.search);
+      }
+      return;
+    }
+    const targetHash = `#${id}`;
+    if (window.location.hash !== targetHash) {
+      history.replaceState(null, '', targetHash);
+    }
+  }
+
   function updateStationFromProgress(progress: number) {
-    const idx = Math.min(
-      STATION_ORDER.length - 1,
-      Math.max(0, Math.round(progress * (STATION_ORDER.length - 1)))
-    );
-    const next = STATION_ORDER[idx];
+    let next: StationId;
+    if (progress >= 0.965) {
+      next = TEAM_STATION.id;
+    } else {
+      const projIdx = Math.min(
+        ACTIVE_STATIONS.length,
+        Math.max(0, Math.round((progress / 0.965) * ACTIVE_STATIONS.length))
+      );
+      next = STATION_ORDER[projIdx];
+    }
     if (next !== activeStation) {
       activeStation = next;
       if (explodedStation && next !== explodedStation) {
         setExploded(false);
       }
-      if (window.location.hash !== `#${next}`) {
-        history.replaceState(null, '', `#${next}`);
-      }
+      syncUrlHashForStation(next);
       callbacks.onStationChange?.(next);
     }
   }
@@ -278,9 +294,7 @@ export function initFoundryScene(
     const maxScroll = Math.max(scrollTriggerEl.scrollHeight - window.innerHeight, 0);
     const targetY = maxScroll * ratio;
 
-    if (window.location.hash !== `#${id}`) {
-      history.replaceState(null, '', `#${id}`);
-    }
+    syncUrlHashForStation(id);
 
     activeScrollTween?.kill();
 
@@ -316,9 +330,11 @@ export function initFoundryScene(
     flyToStation(STATION_ORDER[nextIdx]);
   }
 
-  // Deep link handling (#opening, #kap .. #itrc-website)
+  // Deep link handling (root / has no hash; stations use #kap .. #itrc-website, #team)
   const initialHash = window.location.hash.replace('#', '');
-  if (initialHash && STATION_ORDER.includes(initialHash) && initialHash !== 'opening') {
+  if (initialHash === 'opening') {
+    history.replaceState(null, '', window.location.pathname + window.location.search);
+  } else if (initialHash && STATION_ORDER.includes(initialHash)) {
     requestAnimationFrame(() => {
       const ratio = getStationProgress(initialHash);
       const maxScroll = Math.max(scrollTriggerEl.scrollHeight - window.innerHeight, 0);
@@ -332,6 +348,10 @@ export function initFoundryScene(
 
   const onHashChange = () => {
     const h = window.location.hash.replace('#', '');
+    if (!h) {
+      flyToStation('opening');
+      return;
+    }
     if (STATION_ORDER.includes(h)) {
       flyToStation(h);
     }
@@ -459,7 +479,7 @@ export function initFoundryScene(
 
     const activePos = STATION_POS_MAP[activeStation] ?? { x: lookX, z: lookZ };
     background.update(elapsed, p, activePos.x, activePos.z);
-    statue.update(p, isNarrow);
+    statue.update(p, isNarrow, camera.aspect);
 
     if (Math.abs(camZ) < 38 && Math.abs(camX) < 10) {
       openingStation.update(elapsed, profile.ambientAnimation);

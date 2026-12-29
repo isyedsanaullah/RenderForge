@@ -19,9 +19,12 @@ import {
   sampleTeamTurnCamera,
 } from '../src/engine/railCurve.js';
 import {
-  getStatueVisibility,
+  CURVE_BEND_DEPTH,
   STATUE_FIXED_ROTATION_X,
+  STATUE_FIXED_ROTATION_Y,
   STATUE_REVEAL_RANGE,
+  computeDesktopStatueZ,
+  getStatueVisibility,
 } from '../src/engine/statueMesh.js';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -92,7 +95,12 @@ describe('The Forge Line — Modular Rail Architecture & Dedicated Project Pages
   });
 
   it('keeps opening & all 8 project stations honest, complete, and free of admin links or unverified claims', () => {
-    expect(OPENING_STATION.title).toBe('Sanaullah');
+    expect(OPENING_STATION.brandName).toBe('RenderForge');
+    expect(OPENING_STATION.hash).toBe('');
+    expect(OPENING_STATION.logoSrc).toBe('/brand/renderforge-logo.png');
+    expect(fs.existsSync(path.join(SITE_ROOT, 'public', 'brand', 'renderforge-logo.png'))).toBe(
+      true
+    );
     expect(OPENING_STATION.subtitle).toBe('Full-Stack MERN Developer');
     expect(OWNER_CONTACT.whatsappNumber).toBe('923135013303');
     expect(ACTIVE_STATIONS).toHaveLength(8);
@@ -152,6 +160,10 @@ describe('The Forge Line — Modular Rail Architecture & Dedicated Project Pages
     }
 
     const indexHtml = fs.readFileSync(distHtmlPath, 'utf8');
+    expect(indexHtml).toContain('RenderForge');
+    expect(indexHtml).toContain('/brand/renderforge-logo.png');
+    expect(indexHtml).toContain('Software Engineering Studio');
+    expect(indexHtml).not.toContain('href="#opening"');
     expect(indexHtml).toContain('Sanaullah');
     expect(indexHtml).toContain('Full-Stack MERN Developer');
     expect(indexHtml).toContain('id="team"');
@@ -195,6 +207,14 @@ describe('The Forge Line — Modular Rail Architecture & Dedicated Project Pages
     expect(TEAM_STATION.id).toBe('team');
     expect(TEAM_STATION.zPosition).toBe(TEAM_RAIL_Z);
     expect(STATUE_FIXED_ROTATION_X).toBe(0);
+    expect(STATUE_FIXED_ROTATION_Y).toBeLessThan(-Math.PI / 2 - 0.25);
+    expect(CURVE_BEND_DEPTH).toBeGreaterThan(0);
+
+    // Far-right Z shifts further right on wider 16:9 screens than 16:10
+    const z16x9 = computeDesktopStatueZ(16 / 9);
+    const z16x10 = computeDesktopStatueZ(16 / 10);
+    expect(z16x9).toBeGreaterThan(z16x10);
+    expect(z16x10).toBeGreaterThan(TEAM_RAIL_Z + 2.5);
 
     // Completely hidden on Opening (00) and Projects 01..07
     expect(getStatueVisibility(0)).toBe(0);

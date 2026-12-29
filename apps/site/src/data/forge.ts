@@ -60,12 +60,37 @@ export function buildProjectWhatsAppUrl(projectName: string): string {
 
 export const OPENING_STATION = {
   id: 'opening',
-  hash: '#opening',
+  hash: '',
   stationNumber: '00',
   label: 'Opening Shot',
-  title: OWNER_CONTACT.name,
+  logoSrc: '/brand/renderforge-logo.png',
+  brandName: OWNER_CONTACT.brand,
+  eyebrow: '00 // Software Engineering Studio',
+  title: OWNER_CONTACT.brand,
   subtitle: OWNER_CONTACT.title,
+  founderLine: `Founded by ${OWNER_CONTACT.name} · ${OWNER_CONTACT.title}`,
   railTitle: 'The Forge Line',
+  summary:
+    'RenderForge designs and ships custom web software, offline-first POS platforms, real-time print and queue infrastructure, campus ERPs, biometric gate ledgers, and AI-powered tools.',
+  capabilities: [
+    'Multi-shop POS & isolated MongoDB inventories',
+    'QR cloud print queues & local Windows printer bridges',
+    'Campus ERPs, biometric/QR gate & immutable ledgers',
+    'AI-assisted trackers & static corporate web platforms',
+  ],
+  approach:
+    'Clean modular TypeScript architectures built for reliability, fast Android loading, clear reporting, and isolated per-tenant data safety.',
+  coreStack: [
+    'React',
+    'Next.js',
+    'Node.js 24',
+    'Express',
+    'Fastify',
+    'MongoDB Atlas',
+    'PostgreSQL',
+    'TypeScript',
+    'Three.js',
+  ],
   zPosition: 0,
 } as const;
 

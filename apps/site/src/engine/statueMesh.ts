@@ -1,32 +1,42 @@
 import * as THREE from 'three';
+import { TEAM_RAIL_Z } from './railCurve';
 
 /**
- * Single-mesh, fixed-pose standing portrait statue anchored on the Team / About Me rail.
+ * Single-mesh, fixed-pose curved standing portrait statue anchored on the
+ * far-right side of the Team / About Me presenting rail (+X).
  *
  * Tunable constants exported below:
  * - STATUE_HEIGHT, STATUE_ASPECT, STATUE_SEGMENTS_X, STATUE_SEGMENTS_Y: sizing & tessellation
- * - DEPTH_SCALE, BULGE_CENTER_U, BULGE_CENTER_V, BULGE_RADIUS_U, BULGE_RADIUS_V: smooth 3D bulge
- * - STATUE_WORLD_Z, STATUE_DESKTOP_POSE, STATUE_MOBILE_POSE: fixed full-height standing position
- * - STATUE_FIXED_ROTATION_Y, STATUE_FIXED_ROTATION_X: fixed pose angles (zero motion)
- * - STATUE_REVEAL_RANGE: scroll progress [start, end] where the statue fades in ahead of #team
+ * - DEPTH_SCALE, CURVE_BEND_DEPTH: face Z-bulge + gentle horizontal cylindrical curve
+ * - STATUE_DESKTOP_BASE, STATUE_MOBILE_POSE: far-right placement & mobile fallback
+ * - STATUE_FIXED_ROTATION_Y: right edge tilted 3D outward toward viewer, left edge inside
+ * - STATUE_REVEAL_RANGE: scroll progress [start, end] where the statue fades in during the turn
  * - STATUE_SKIN_TINT_STRENGTH, STATUE_BRAND_CRIMSON: optional skin tint strength (0 = natural)
  */
 
-export const STATUE_HEIGHT = 6.75;
+export const STATUE_HEIGHT = 6.35;
 export const STATUE_ASPECT = 1024 / 1282;
 export const STATUE_SEGMENTS_X = 96;
 export const STATUE_SEGMENTS_Y = 120;
 
-export const DEPTH_SCALE = 0.42;
+export const DEPTH_SCALE = 0.44;
+export const CURVE_BEND_DEPTH = 0.34;
 export const BULGE_CENTER_U = 0.5;
 export const BULGE_CENTER_V = 0.62; // 50% X, 38% from top in UV space (V = 1 - 0.38)
 export const BULGE_RADIUS_U = 0.44;
 export const BULGE_RADIUS_V = 0.52;
 
-export const STATUE_DESKTOP_POSE = { x: 31.5, y: 1.85, z: -207.45, scale: 1.0 } as const;
-export const STATUE_MOBILE_POSE = { x: 31.5, y: 3.15, z: -210.0, scale: 0.56 } as const;
+export const STATUE_DESKTOP_BASE = {
+  x: 31.5,
+  y: 2.02,
+  railZ: TEAM_RAIL_Z,
+  cameraDistance: 8.5,
+  scale: 1.0,
+} as const;
+export const STATUE_MOBILE_POSE = { x: 31.5, y: 3.15, z: TEAM_RAIL_Z, scale: 0.56 } as const;
 
-export const STATUE_FIXED_ROTATION_Y = -Math.PI / 2 - 0.06;
+// -pi/2 faces -X toward camera; extra -0.34 rad pulls screen-right edge 3D outward & left edge inward
+export const STATUE_FIXED_ROTATION_Y = -Math.PI / 2 - 0.34;
 export const STATUE_FIXED_ROTATION_X = 0;
 
 export const STATUE_REVEAL_RANGE = {
@@ -39,7 +49,7 @@ export const STATUE_BRAND_CRIMSON = [220 / 255, 38 / 255, 38 / 255] as const; //
 
 export interface StatueMeshHandle {
   mesh: THREE.Mesh;
-  update: (progress: number, isNarrow: boolean) => void;
+  update: (progress: number, isNarrow: boolean, aspect: number) => void;
   dispose: () => void;
 }
 
@@ -49,9 +59,21 @@ export function smoothstep(edge0: number, edge1: number, x: number): number {
 }
 
 /**
+ * Computes far-right Z placement along the Team rail (+Z is screen-right when
+ * looking down +X) so the portrait fills the right edge cleanly on 16:9 and 16:10.
+ */
+export function computeDesktopStatueZ(aspect: number): number {
+  const clampedAspect = Math.min(2.15, Math.max(1.33, aspect));
+  const halfH = STATUE_DESKTOP_BASE.cameraDistance * Math.tan((46 * Math.PI) / 360);
+  const halfW = halfH * clampedAspect;
+  const offsetRight = Math.max(2.6, halfW - 2.65);
+  return STATUE_DESKTOP_BASE.railZ + offsetRight;
+}
+
+/**
  * Computes statue opacity across normalized 10-stop rail progress p in [0, 1].
- * Hidden on #opening (00) and Projects 01..07; emerges cleanly as Project 08
- * transitions into Station 09 (#team).
+ * Hidden on #opening (00) and Projects 01..07; fades in smoothly around the
+ * 90-degree right turn into Station 09 (#team).
  */
 export function getStatueVisibility(progress: number): number {
   const p = Math.min(1, Math.max(0, progress));
@@ -92,7 +114,10 @@ function applyPortraitDepthBulge(geometry: THREE.PlaneGeometry, image: HTMLImage
     const dy = (v - BULGE_CENTER_V) / BULGE_RADIUS_V;
     const bulge = Math.max(0, 1 - (dx * dx + dy * dy));
 
-    pos.setZ(i, DEPTH_SCALE * bulge * alpha);
+    const nx = (u - 0.5) * 2;
+    const curveBend = Math.max(0, 1 - nx * nx);
+
+    pos.setZ(i, (DEPTH_SCALE * bulge + CURVE_BEND_DEPTH * curveBend) * alpha);
   }
 
   pos.needsUpdate = true;
@@ -195,13 +220,18 @@ export function createStatueMesh(): StatueMeshHandle {
   mesh.frustumCulled = false;
   mesh.visible = false;
   mesh.rotation.set(STATUE_FIXED_ROTATION_X, STATUE_FIXED_ROTATION_Y, 0);
-  mesh.position.set(STATUE_DESKTOP_POSE.x, STATUE_DESKTOP_POSE.y, STATUE_DESKTOP_POSE.z);
-  mesh.scale.setScalar(STATUE_DESKTOP_POSE.scale);
+  mesh.position.set(
+    STATUE_DESKTOP_BASE.x,
+    STATUE_DESKTOP_BASE.y,
+    computeDesktopStatueZ(16 / 9)
+  );
+  mesh.scale.setScalar(STATUE_DESKTOP_BASE.scale);
 
   let lastProgress = -1;
   let lastNarrow: boolean | null = null;
+  let lastAspect = -1;
 
-  function update(progress: number, isNarrow: boolean) {
+  function update(progress: number, isNarrow: boolean, aspect: number) {
     if (Math.abs(progress - lastProgress) > 1e-4) {
       lastProgress = progress;
       const opacity = getStatueVisibility(progress);
@@ -209,11 +239,20 @@ export function createStatueMesh(): StatueMeshHandle {
       mesh.visible = opacity > 0.005;
     }
 
-    if (isNarrow !== lastNarrow) {
+    if (isNarrow !== lastNarrow || Math.abs(aspect - lastAspect) > 1e-3) {
       lastNarrow = isNarrow;
-      const pose = isNarrow ? STATUE_MOBILE_POSE : STATUE_DESKTOP_POSE;
-      mesh.position.set(pose.x, pose.y, pose.z);
-      mesh.scale.setScalar(pose.scale);
+      lastAspect = aspect;
+      if (isNarrow) {
+        mesh.position.set(STATUE_MOBILE_POSE.x, STATUE_MOBILE_POSE.y, STATUE_MOBILE_POSE.z);
+        mesh.scale.setScalar(STATUE_MOBILE_POSE.scale);
+      } else {
+        mesh.position.set(
+          STATUE_DESKTOP_BASE.x,
+          STATUE_DESKTOP_BASE.y,
+          computeDesktopStatueZ(aspect)
+        );
+        mesh.scale.setScalar(STATUE_DESKTOP_BASE.scale);
+      }
     }
   }
 

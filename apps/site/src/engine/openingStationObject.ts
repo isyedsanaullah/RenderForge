@@ -7,50 +7,127 @@ export interface OpeningStationHandle {
   dispose: () => void;
 }
 
-function createOpeningPlateTexture(): THREE.CanvasTexture {
+function drawVectorRfFallback(ctx: CanvasRenderingContext2D, cx: number, cy: number, size: number) {
+  const r = size * 0.45;
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.lineWidth = size * 0.08;
+  ctx.lineJoin = 'miter';
+
+  // Left half white 'R' hex arc
+  ctx.strokeStyle = '#f4f4f6';
+  ctx.beginPath();
+  ctx.moveTo(-4, -r);
+  ctx.lineTo(-r * 0.88, -r * 0.48);
+  ctx.lineTo(-r * 0.88, r * 0.48);
+  ctx.lineTo(-4, r);
+  ctx.stroke();
+
+  // Right half crimson 'F' hex arc
+  ctx.strokeStyle = '#ef4444';
+  ctx.beginPath();
+  ctx.moveTo(4, -r);
+  ctx.lineTo(r * 0.88, -r * 0.48);
+  ctx.lineTo(r * 0.88, r * 0.48);
+  ctx.lineTo(4, r);
+  ctx.stroke();
+  ctx.restore();
+}
+
+function paintOpeningPlate(
+  ctx: CanvasRenderingContext2D,
+  width: number,
+  height: number,
+  logoImg: HTMLImageElement | null
+) {
+  ctx.fillStyle = '#07070b';
+  ctx.fillRect(0, 0, width, height);
+
+  // Subtle crimson inner glow band
+  const bgGlow = ctx.createRadialGradient(205, height * 0.5, 20, 205, height * 0.5, 260);
+  bgGlow.addColorStop(0, 'rgba(220, 38, 38, 0.22)');
+  bgGlow.addColorStop(1, 'rgba(7, 7, 11, 0)');
+  ctx.fillStyle = bgGlow;
+  ctx.fillRect(0, 0, width, height);
+
+  // Crisp crimson foundry frame
+  ctx.strokeStyle = 'rgba(220, 38, 38, 0.55)';
+  ctx.lineWidth = 4;
+  ctx.strokeRect(18, 18, width - 36, height - 36);
+
+  // RenderForge RF hexagon logo on left of monolith
+  const logoSize = 236;
+  if (logoImg) {
+    ctx.drawImage(logoImg, 78, (height - logoSize) / 2, logoSize, logoSize);
+  } else {
+    drawVectorRfFallback(ctx, 196, height / 2, logoSize);
+  }
+
+  // Right typography stack
+  const tx = 356;
+  ctx.textAlign = 'left';
+
+  ctx.fillStyle = '#ef4444';
+  ctx.font = '600 22px "JetBrains Mono", monospace';
+  ctx.fillText('00  //  THE FORGE LINE', tx, 116);
+
+  ctx.fillStyle = '#f4f4f6';
+  ctx.font = '700 84px "Space Grotesk", sans-serif';
+  ctx.fillText('RenderForge', tx, 212);
+
+  const grad = ctx.createLinearGradient(tx, 0, width - 58, 0);
+  grad.addColorStop(0, '#ef4444');
+  grad.addColorStop(0.75, 'rgba(220, 38, 38, 0.35)');
+  grad.addColorStop(1, 'rgba(220, 38, 38, 0)');
+  ctx.fillStyle = grad;
+  ctx.fillRect(tx, 236, width - tx - 58, 4);
+
+  ctx.fillStyle = '#cbd5e1';
+  ctx.font = '500 30px "Inter", sans-serif';
+  ctx.fillText('Sanaullah — Full-Stack MERN Developer', tx, 288);
+
+  ctx.fillStyle = '#94a3b8';
+  ctx.font = '500 19px "JetBrains Mono", monospace';
+  ctx.fillText('SOFTWARE ENGINEERING STUDIO  •  PAKISTAN', tx, 336);
+}
+
+function createOpeningPlateTexture(): {
+  texture: THREE.CanvasTexture;
+  disposeImage: () => void;
+} {
   const canvas = document.createElement('canvas');
   canvas.width = 1024;
   canvas.height = 420;
   const ctx = canvas.getContext('2d');
   if (ctx) {
-    ctx.fillStyle = '#07070b';
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
-
-    ctx.strokeStyle = 'rgba(220, 38, 38, 0.55)';
-    ctx.lineWidth = 4;
-    ctx.strokeRect(18, 18, canvas.width - 36, canvas.height - 36);
-
-    ctx.fillStyle = '#ef4444';
-    ctx.font = '600 24px "JetBrains Mono", monospace';
-    ctx.textAlign = 'center';
-    ctx.fillText('STATION 00  //  THE FORGE LINE', canvas.width / 2, 86);
-
-    ctx.fillStyle = '#f4f4f6';
-    ctx.font = '700 108px "Space Grotesk", sans-serif';
-    ctx.fillText('SANAULLAH', canvas.width / 2, 224);
-
-    const grad = ctx.createLinearGradient(260, 0, canvas.width - 260, 0);
-    grad.addColorStop(0, 'rgba(220, 38, 38, 0)');
-    grad.addColorStop(0.5, '#ef4444');
-    grad.addColorStop(1, 'rgba(220, 38, 38, 0)');
-    ctx.fillStyle = grad;
-    ctx.fillRect(260, 250, canvas.width - 520, 4);
-
-    ctx.fillStyle = '#cbd5e1';
-    ctx.font = '500 38px "Inter", sans-serif';
-    ctx.fillText('Full-Stack MERN Developer', canvas.width / 2, 318);
-
-    ctx.fillStyle = '#71717a';
-    ctx.font = '500 20px "JetBrains Mono", monospace';
-    ctx.fillText('RENDERFORGE FOUNDRY  •  PAKISTAN', canvas.width / 2, 368);
+    paintOpeningPlate(ctx, canvas.width, canvas.height, null);
   }
+
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
-  return tex;
+
+  let active = true;
+  const img = new Image();
+  img.crossOrigin = 'anonymous';
+  img.onload = () => {
+    if (!active || !ctx) return;
+    paintOpeningPlate(ctx, canvas.width, canvas.height, img);
+    tex.needsUpdate = true;
+  };
+  img.src = '/brand/renderforge-logo.png';
+
+  return {
+    texture: tex,
+    disposeImage: () => {
+      active = false;
+      img.onload = null;
+    },
+  };
 }
 
 /**
- * Station 00 opening monolith ("Sanaullah, Full-Stack MERN Developer").
+ * Station 00 opening monolith showcasing the official RenderForge RF hexagon
+ * logo, brand title, and founder credit.
  */
 export function createOpeningStationObject(
   compactMode: boolean,
@@ -61,7 +138,6 @@ export function createOpeningStationObject(
 
   const geometries: THREE.BufferGeometry[] = [];
   const materials: THREE.Material[] = [];
-  const textures: THREE.Texture[] = [];
 
   const trackGeo = <T extends THREE.BufferGeometry>(g: T): T => {
     geometries.push(g);
@@ -96,8 +172,7 @@ export function createOpeningStationObject(
   frame.position.y = 1.65;
   monolith.add(frame);
 
-  const plateTex = createOpeningPlateTexture();
-  textures.push(plateTex);
+  const { texture: plateTex, disposeImage } = createOpeningPlateTexture();
   const plateMesh = new THREE.Mesh(
     trackGeo(new THREE.PlaneGeometry(6.45, 2.65)),
     trackMat(new THREE.MeshBasicMaterial({ map: plateTex }))
@@ -121,9 +196,10 @@ export function createOpeningStationObject(
       monolith.position.y = Math.sin(elapsed * 0.9) * 0.06;
     },
     dispose() {
+      disposeImage();
       geometries.forEach((g) => g.dispose());
       materials.forEach((m) => m.dispose());
-      textures.forEach((t) => t.dispose());
+      plateTex.dispose();
     },
   };
 }

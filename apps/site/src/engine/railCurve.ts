@@ -85,7 +85,8 @@ export function sampleRailPoint(distance: number): RailSample {
  * Guarantees exact continuity at t = 0 and straight +X alignment at t = 1.
  */
 export function sampleTeamTurnCamera(t: number, isNarrow: boolean): TurnCameraPose {
-  const u = Math.min(1, Math.max(0, t));
+  // Complete the smooth 90° turn over t ∈ [0, 0.88] and hold cleanly at #team for [0.88, 1.0]
+  const u = Math.min(1, Math.max(0, t / 0.88));
   const eased = easeSmooth(u);
 
   const camOffsetStart = isNarrow ? 13.0 : 11.4;
